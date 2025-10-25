@@ -1,0 +1,410 @@
+using System.Text;
+using System.Security.Cryptography;
+using System.Text.Json;
+using MediatR;
+using Microsoft.Extensions.Logging;
+using CouncilSpending.Domain.Repositories;
+using CouncilSpending.Domain.Services;
+using CouncilSpending.Domain.Entities;
+using CouncilSpending.Domain.ValueObjects;
+using CouncilSpending.Domain.Enums;
+using CouncilSpending.Application.Interfaces;
+
+namespace CouncilSpending.Application.Commands.ProcessScrapedFile;
+
+public class ProcessScrapedFileCommandHandler 
+    : IRequestHandler<ProcessScrapedFileCommand, ProcessScrapedFileResult>
+{
+    private readonly IScrapedFileRepository _scrapedFileRepository;
+    private readonly ICouncilRepository _councilRepository;
+    private readonly ITransactionRepository _transactionRepository;
+    private readonly IFileParserService _fileParser;
+    //private readonly IDeduplicationService _deduplicationService;
+    private readonly IBlobStorageService _blobStorage; 
+    private readonly ILogger<ProcessScrapedFileCommandHandler> _logger;
+
+    public ProcessScrapedFileCommandHandler(
+        IScrapedFileRepository scrapedFileRepository,
+        ICouncilRepository councilRepository,
+        ITransactionRepository transactionRepository,
+        IFileParserService fileParser,
+        //IDeduplicationService deduplicationService,
+        IBlobStorageService blobStorage,
+        ILogger<ProcessScrapedFileCommandHandler> logger)
+    {
+        _scrapedFileRepository = scrapedFileRepository;
+        _councilRepository = councilRepository;
+        _transactionRepository = transactionRepository;
+        _fileParser = fileParser;
+        //_deduplicationService = deduplicationService;
+        _blobStorage = blobStorage;
+        _logger = logger;
+    }
+
+    public async Task<ProcessScrapedFileResult> Handle(
+    ProcessScrapedFileCommand request,
+    CancellationToken cancellationToken)
+    {
+        string? tempFilePath = null;
+        
+        try
+        {
+            // STEP 1: Get the file from database
+            _logger.LogInformation("Processing scraped file with ID: {FileId}", request.ScrapedFileId);
+
+            var file = await _scrapedFileRepository.GetByIdAsync(request.ScrapedFileId, cancellationToken);
+
+            if (file == null)
+            {
+                return new ProcessScrapedFileResult
+                {
+                    Success = false,
+                    Message = $"Scraped file with ID {request.ScrapedFileId} not found"
+                };
+            }
+
+            // STEP 2: Check if file is already processed
+            if (file.Status == ProcessingStatus.Completed)
+            {
+                return new ProcessScrapedFileResult
+                {
+                    Success = false,
+                    Message = "File has already been processed"
+                };
+            }
+
+            // STEP 3: Get council information
+            var council = await _councilRepository.GetWithSchemasAsync(file.CouncilId, cancellationToken);
+
+            if (council == null)
+            {
+                return new ProcessScrapedFileResult
+                {
+                    Success = false,
+                    Message = $"Council with ID {file.CouncilId} not found"
+                };
+            }
+
+            // STEP 4: Get column mappings from schema
+            var vendorField = council.GetVendorField();
+            var amountField = council.GetAmountField();
+            var dateField = council.GetDateField();
+            var categoryField = council.GetCategoryField();
+
+            if (vendorField == null || amountField == null || dateField == null)
+            {
+                return new ProcessScrapedFileResult
+                {
+                    Success = false,
+                    Message = "Council schema is missing required fields (vendor, amount, or date)"
+                };
+            }
+
+            // STEP 5: Mark file as processing
+            file.MarkAsProcessing();
+            await _scrapedFileRepository.UpdateAsync(file, cancellationToken);
+
+            // STEP 6: Download file from blob storage
+            _logger.LogInformation("Downloading file from blob: {BlobPath}", file.BlobPath);
+
+            // Extract blob path from URL
+            var blobPath = ExtractBlobPath(file.BlobPath);
+
+            // Create temp file path
+            tempFilePath = Path.Combine(
+                Path.GetTempPath(), 
+                "council-spending-etl", 
+                Guid.NewGuid().ToString(),
+                file.Metadata.FileName);
+
+            // Ensure directory exists
+            var directory = Path.GetDirectoryName(tempFilePath);
+            if (!string.IsNullOrEmpty(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            // Download from blob to temp location
+            await _blobStorage.DownloadFileAsync(blobPath, tempFilePath, cancellationToken);
+
+            _logger.LogInformation("File downloaded to: {TempPath}", tempFilePath);
+
+            // STEP 7: Parse file
+            _logger.LogInformation("Parsing file: {FileName}", file.Metadata.FileName);
+
+            var rows = await _fileParser.ParseFileAsync(tempFilePath, cancellationToken);
+
+            _logger.LogInformation("Parsed {RowCount} rows from file", rows.Count);
+
+            // STEP 8: Process each row
+            int processedCount = 0;
+            int skippedCount = 0;
+            var transactionsToInsert = new List<Transaction>();
+
+            foreach (var row in rows)
+            {
+                try
+                {
+                    // Extract values from CSV row using schema column names
+                    var vendorName = row.GetValueOrDefault(vendorField.ColumnName, string.Empty);
+                    var amountString = row.GetValueOrDefault(amountField.ColumnName, "0");
+                    var dateString = row.GetValueOrDefault(dateField.ColumnName, string.Empty);
+                    var category = categoryField != null
+                        ? row.GetValueOrDefault(categoryField.ColumnName, string.Empty)
+                        : null;
+
+                    // Skip empty rows
+                    if (string.IsNullOrWhiteSpace(vendorName))
+                    {
+                        _logger.LogWarning("Skipping row with empty vendor name");
+                        skippedCount++;
+                        continue;
+                    }
+
+                    // Parse amount
+                    var amount = ParseAmount(amountString);
+
+                    // Skip zero amounts (invalid)
+                    if (amount == 0)
+                    {
+                        _logger.LogWarning("Invalid amount (zero): {Amount}", amountString);
+                        skippedCount++;
+                        continue;
+                    }
+
+                    if (amount < 0)
+                    {
+                        _logger.LogInformation(
+                            "Negative amount detected (refund/credit): Vendor={Vendor}, Amount={Amount}, Date={Date}", 
+                            vendorName, 
+                            amount, 
+                            dateString);
+                    }
+
+                    // Parse date
+                    var transactionDate = ParseDate(dateString);
+
+                    if (!transactionDate.HasValue)
+                    {
+                        _logger.LogWarning("Failed to parse date, skipping row: {Date}", dateString);
+                        skippedCount++;
+                        continue;
+                    }
+
+                    // fingerprint from entire row for uniqueness
+
+                    var rowJson = JsonSerializer.Serialize(row);
+                    var hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(rowJson));
+                    var hashString = Convert.ToHexString(hashBytes).ToLowerInvariant();
+                    var fingerprint = TransactionFingerprint.FromString(hashString);
+
+
+
+
+
+                    // Create Money value object
+                    var money = Money.Create(amount, "GBP");
+
+                    // Convert row to JSON for native data storage
+                    var nativeData = JsonDocument.Parse(rowJson);
+
+                    // Create Transaction entity
+                    var transaction = Transaction.Create(
+                        councilId: council.Id,
+                        scrapedFileId: file.Id,
+                        fingerprint: fingerprint,
+                        nativeData: nativeData,
+                        extractedDate: transactionDate.Value,
+                        extractedVendor: vendorName,
+                        extractedAmount: money,
+                        extractedCategory: category);
+
+                    transactionsToInsert.Add(transaction);
+                    processedCount++;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Error processing row");
+                    skippedCount++;
+                    // Continue processing other rows
+                }
+            }
+
+            // STEP 9: Insert all new transactions in batch
+            if (transactionsToInsert.Any())
+            {
+                _logger.LogInformation("Inserting {Count} new transactions", transactionsToInsert.Count);
+                await _transactionRepository.AddRangeAsync(transactionsToInsert, cancellationToken);
+            }
+
+            // STEP 10: Mark file as completed
+            file.MarkAsCompleted(
+                rowsTotal: rows.Count,
+                rowsNew: processedCount,
+                rowsDuplicate: skippedCount);
+
+            await _scrapedFileRepository.UpdateAsync(file, cancellationToken);
+
+            // STEP 11: Update council's last scraped timestamp
+            council.UpdateLastScraped(DateTime.UtcNow);
+            await _councilRepository.UpdateAsync(council, cancellationToken);
+
+            // STEP 12: Clean up temp file
+            if (File.Exists(tempFilePath))
+            {
+                File.Delete(tempFilePath);
+                _logger.LogInformation("Deleted temp file: {Path}", tempFilePath);
+            }
+
+            _logger.LogInformation(
+                "Successfully processed file. Total: {Total}, New: {New}, Duplicates: {Duplicates}",
+                rows.Count, processedCount, skippedCount);
+
+            return new ProcessScrapedFileResult
+            {
+                Success = true,
+                Message = $"Successfully processed {council.DisplayName} file",
+                TotalRows = rows.Count,
+                NewRows = processedCount,
+                DuplicateRows = skippedCount
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error processing scraped file {FileId}", request.ScrapedFileId);
+
+            // Clean up temp file on error
+            if (!string.IsNullOrEmpty(tempFilePath) && File.Exists(tempFilePath))
+            {
+                try
+                {
+                    File.Delete(tempFilePath);
+                    _logger.LogInformation("Deleted temp file after error: {Path}", tempFilePath);
+                }
+                catch
+                {
+                    // Ignore cleanup errors
+                }
+            }
+
+            // Try to mark file as failed
+            try
+            {
+                var file = await _scrapedFileRepository.GetByIdAsync(request.ScrapedFileId, cancellationToken);
+                if (file != null)
+                {
+                    file.MarkAsFailed(ex.Message);
+                    await _scrapedFileRepository.UpdateAsync(file, cancellationToken);
+                }
+            }
+            catch
+            {
+                // Ignore errors when trying to update status
+            }
+
+            return new ProcessScrapedFileResult
+            {
+                Success = false,
+                Message = $"Error: {ex.Message}"
+            };
+        }
+    }
+
+    /// <summary>
+    /// Parse amount string, handling currency symbols and commas
+    /// </summary>
+    private decimal ParseAmount(string amountString)
+    {
+        if (string.IsNullOrWhiteSpace(amountString))
+        {
+            return 0;
+        }
+
+        // Remove common currency symbols
+        var cleaned = amountString
+            .Replace("£", "")
+            .Replace("$", "")
+            .Replace("€", "")
+            .Replace(",", "")
+            .Trim();
+
+
+        if (decimal.TryParse(cleaned, out decimal amount))
+        {
+            return amount;
+        }
+
+
+        _logger.LogWarning("Failed to parse amount: {Amount}", amountString);
+        return 0;
+    }
+
+    /// <summary>
+    /// Parse date string, handling multiple formats
+    /// </summary>
+    private DateTime? ParseDate(string dateString)
+    {
+        if (string.IsNullOrWhiteSpace(dateString))
+        {
+            return null;
+        }
+
+        var trimmed = dateString.Trim();
+
+
+        var formats = new[]
+        {
+            "dd/MM/yyyy",
+            "d/M/yyyy",
+            "dd-MMM-yy",
+            "d-MMM-yy",
+            "dd-MMM-yyyy",
+            "d-MMM-yyyy",
+            "yyyy-MM-dd",
+            "dd/MM/yy",
+            "d/M/yy"
+        };
+
+
+        foreach (var format in formats)
+        {
+            if (DateTime.TryParseExact(
+                trimmed,
+                format,
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None,
+                out DateTime parsedDate))
+            {
+                // Convert to UTC
+                return DateTime.SpecifyKind(parsedDate, DateTimeKind.Utc);
+            }
+        }
+
+
+        if (DateTime.TryParse(trimmed, out DateTime generalDate))
+        {
+            return DateTime.SpecifyKind(generalDate, DateTimeKind.Utc);
+        }
+
+
+        _logger.LogWarning("Failed to parse date: {Date}", dateString);
+        return null;
+    }
+    
+
+    /// <summary>
+    /// Extract blob path from full URL
+    /// </summary>
+    private string ExtractBlobPath(string blobUrl)
+    {
+        
+
+        var uri = new Uri(blobUrl);
+        var segments = uri.Segments;
+
+
+        var pathParts = segments.Skip(2).Select(s => s.TrimEnd('/')).ToList();
+        return string.Join("/", pathParts);
+    }
+} 
+

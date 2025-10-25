@@ -1,0 +1,59 @@
+
+using CouncilSpending.Application.Commands.ProcessScrapedFile;
+using CouncilSpending.Infrastructure;
+using CouncilSpending.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+
+
+builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
+
+builder.Services.AddInfrastructure(builder.Configuration);
+
+builder.Services.AddMediatR(cfg => 
+    cfg.RegisterServicesFromAssembly(typeof(ProcessScrapedFileCommand).Assembly));
+
+
+var app = builder.Build();
+
+
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    
+    try
+    {
+        var context = services.GetRequiredService<SpendingDbContext>();
+        
+        // Apply any pending migrations
+        await context.Database.MigrateAsync();
+        
+        // Seed data
+        await DatabaseSeeder.SeedAsync(context);
+        
+        app.Logger.LogInformation("Database seeded successfully");
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogError(ex, "An error occurred while seeding the database");
+        throw;
+    }
+}
+// ========================================
+
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.UseHttpsRedirection();
+app.UseAuthorization();
+app.MapControllers();
+
+app.Run();

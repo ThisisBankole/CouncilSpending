@@ -1,0 +1,6 @@
+@CouncilSpending.Api_HostAddress = http://localhost:5142
+
+GET {{CouncilSpending.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
