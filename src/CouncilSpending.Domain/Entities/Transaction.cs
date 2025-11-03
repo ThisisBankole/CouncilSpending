@@ -17,6 +17,7 @@ public class Transaction : Entity
     public string ExtractedVendor { get; private set; } = null!;
     public Money ExtractedAmount { get; private set; } = null!;
     public string? ExtractedCategory { get; private set; }
+    public string? ExtractedPurpose { get; private set; }
 
     
     public Council Council { get; private set; } = null!;
@@ -32,7 +33,8 @@ public class Transaction : Entity
         DateTime extractedDate,
         string extractedVendor,
         Money extractedAmount,
-        string? extractedCategory)
+        string? extractedCategory,
+        string? extractedPurpose )
     {
         CouncilId = councilId;
         ScrapedFileId = scrapedFileId;
@@ -42,6 +44,7 @@ public class Transaction : Entity
         ExtractedVendor = extractedVendor;
         ExtractedAmount = extractedAmount;
         ExtractedCategory = extractedCategory;
+        ExtractedPurpose = extractedPurpose;
     }
 
     public static Transaction Create(
@@ -52,7 +55,9 @@ public class Transaction : Entity
         DateTime extractedDate,
         string extractedVendor,
         Money extractedAmount,
-        string? extractedCategory = null)
+        string? extractedCategory = null,
+        string? extractedPurpose = null
+        )
     {
         if (councilId <= 0)
             throw new ArgumentException("Council ID must be positive", nameof(councilId));
@@ -80,7 +85,8 @@ public class Transaction : Entity
             extractedDate,
             extractedVendor,
             extractedAmount,
-            extractedCategory);
+            extractedCategory,
+            extractedPurpose);
     }
 
     public T? GetNativeValue<T>(string fieldName)

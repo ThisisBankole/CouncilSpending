@@ -90,6 +90,23 @@ public class ProcessScrapedFileCommandHandler
             var amountField = council.GetAmountField();
             var dateField = council.GetDateField();
             var categoryField = council.GetCategoryField();
+            
+            var purposeField = council.GetPurposeField();
+
+            DateTime? targetMonthStart = null;
+            DateTime? targetMonthEnd = null;
+
+            if (council.TemporalPattern == TemporalPattern.RollingCumulative)
+            {
+                targetMonthStart = file.TemporalCoverage.Start;
+                targetMonthEnd = file.TemporalCoverage.End;
+                
+                _logger.LogInformation(
+                    "Rolling cumulative file - will only process transactions between {Start} and {End}",
+                    targetMonthStart,
+                    targetMonthEnd);
+            }
+
 
             if (vendorField == null || amountField == null || dateField == null)
             {
@@ -147,22 +164,38 @@ public class ProcessScrapedFileCommandHandler
                 {
                     // Extract values from CSV row using schema column names
                     var vendorName = row.GetValueOrDefault(vendorField.ColumnName, string.Empty);
-                    var amountString = row.GetValueOrDefault(amountField.ColumnName, "0");
+                    var amountString = row.GetValueOrDefault(amountField.ColumnName, string.Empty);
+                    if (string.IsNullOrWhiteSpace(amountString))
+                    {
+                        amountString = row.GetValueOrDefault("Invoiced (Amoint)", "0");
+                    }
+
+                    if (string.IsNullOrWhiteSpace(amountString) || amountString == "0")
+                    {
+                        _logger.LogWarning("Empty/zero amount string for vendor {Vendor}. Raw value: '{AmountString}', All columns: {Columns}", 
+                            row.GetValueOrDefault(vendorField.ColumnName, "unknown"),
+                            amountString,
+                            string.Join(", ", row.Keys));
+                    }
+                    var amount = ParseAmount(amountString);
                     var dateString = row.GetValueOrDefault(dateField.ColumnName, string.Empty);
                     var category = categoryField != null
                         ? row.GetValueOrDefault(categoryField.ColumnName, string.Empty)
                         : null;
 
+                    var purpose = purposeField != null
+                        ? row.GetValueOrDefault(purposeField.ColumnName, string.Empty)
+                        : null;
+
                     // Skip empty rows
                     if (string.IsNullOrWhiteSpace(vendorName))
                     {
-                        _logger.LogWarning("Skipping row with empty vendor name");
+                        var rowSummary = string.Join(", ", row.Select(kvp => $"{kvp.Key}={kvp.Value}"));
+                        _logger.LogWarning("Skipping row with empty vendor name. Row data: {RowData}", rowSummary);
                         skippedCount++;
                         continue;
                     }
 
-                    // Parse amount
-                    var amount = ParseAmount(amountString);
 
                     // Skip zero amounts (invalid)
                     if (amount == 0)
@@ -191,24 +224,37 @@ public class ProcessScrapedFileCommandHandler
                         continue;
                     }
 
+                    if (council.TemporalPattern == TemporalPattern.RollingCumulative)
+                    {
+                        if (transactionDate.Value < targetMonthStart || transactionDate.Value >= targetMonthEnd)
+                        {
+                            _logger.LogDebug("Skipping transaction outside target month: {Date}", transactionDate.Value);
+                            skippedCount++;
+                            continue;
+                        }
+                    }
+
                     // fingerprint from entire row for uniqueness
 
-                    var rowJson = JsonSerializer.Serialize(row);
-                    var hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(rowJson));
+                    var monthKey = transactionDate.Value.ToString("yyyy-MM");
+                    var fingerprintData = $"{council.Id}|{file.Id}|{monthKey}|{processedCount}";
+    
+                    var hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(fingerprintData));
                     var hashString = Convert.ToHexString(hashBytes).ToLowerInvariant();
                     var fingerprint = TransactionFingerprint.FromString(hashString);
+                    var rowJson = JsonSerializer.Serialize(row);
 
 
 
 
 
-                    // Create Money value object
+                    
                     var money = Money.Create(amount, "GBP");
 
-                    // Convert row to JSON for native data storage
+                 
                     var nativeData = JsonDocument.Parse(rowJson);
 
-                    // Create Transaction entity
+                
                     var transaction = Transaction.Create(
                         councilId: council.Id,
                         scrapedFileId: file.Id,
@@ -217,7 +263,8 @@ public class ProcessScrapedFileCommandHandler
                         extractedDate: transactionDate.Value,
                         extractedVendor: vendorName,
                         extractedAmount: money,
-                        extractedCategory: category);
+                        extractedCategory: category,
+                        extractedPurpose: purpose);
 
                     transactionsToInsert.Add(transaction);
                     processedCount++;
@@ -226,11 +273,11 @@ public class ProcessScrapedFileCommandHandler
                 {
                     _logger.LogError(ex, "Error processing row");
                     skippedCount++;
-                    // Continue processing other rows
+                  
                 }
             }
 
-            // STEP 9: Insert all new transactions in batch
+            
             if (transactionsToInsert.Any())
             {
                 _logger.LogInformation("Inserting {Count} new transactions", transactionsToInsert.Count);
@@ -339,58 +386,54 @@ public class ProcessScrapedFileCommandHandler
         return 0;
     }
 
-    /// <summary>
-    /// Parse date string, handling multiple formats
-    /// </summary>
-    private DateTime? ParseDate(string dateString)
+   private DateTime? ParseDate(string dateString)
     {
-        if (string.IsNullOrWhiteSpace(dateString))
-        {
-            return null;
-        }
+        if (string.IsNullOrWhiteSpace(dateString)) return null;
 
         var trimmed = dateString.Trim();
 
-
-        var formats = new[]
+       
+        var isoFormats = new[] { "yyyy-MM-dd", "yyyy/MM/dd", "yyyyMMdd" };
+        
+        foreach (var format in isoFormats)
         {
-            "dd/MM/yyyy",
-            "d/M/yyyy",
-            "dd-MMM-yy",
-            "d-MMM-yy",
-            "dd-MMM-yyyy",
-            "d-MMM-yyyy",
-            "yyyy-MM-dd",
-            "dd/MM/yy",
-            "d/M/yy"
-        };
-
-
-        foreach (var format in formats)
-        {
-            if (DateTime.TryParseExact(
-                trimmed,
-                format,
+            if (DateTime.TryParseExact(trimmed, format, 
                 System.Globalization.CultureInfo.InvariantCulture,
-                System.Globalization.DateTimeStyles.None,
-                out DateTime parsedDate))
+                System.Globalization.DateTimeStyles.None, out DateTime parsed))
             {
-                // Convert to UTC
-                return DateTime.SpecifyKind(parsedDate, DateTimeKind.Utc);
+                return DateTime.SpecifyKind(parsed, DateTimeKind.Utc);
             }
         }
 
-
-        if (DateTime.TryParse(trimmed, out DateTime generalDate))
+        
+        var usFormats = new[] { "M/d/yyyy", "MM/dd/yyyy", "M/d/yy", "MM/dd/yy" };
+        
+        foreach (var format in usFormats)
         {
-            return DateTime.SpecifyKind(generalDate, DateTimeKind.Utc);
+            if (DateTime.TryParseExact(trimmed, format, 
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out DateTime parsed))
+            {
+                return DateTime.SpecifyKind(parsed, DateTimeKind.Utc);
+            }
         }
 
+    
+        var ukFormats = new[] { "d/M/yyyy", "dd/MM/yyyy", "dd-MM-yyyy", "d-M-yyyy", "dd-MMM-yyyy", "d-MMM-yyyy", "dd-MMM-yy", "d-MMM-yy" };
+        
+        foreach (var format in ukFormats)
+        {
+            if (DateTime.TryParseExact(trimmed, format,
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out DateTime parsed))
+            {
+                return DateTime.SpecifyKind(parsed, DateTimeKind.Utc);
+            }
+        }
 
         _logger.LogWarning("Failed to parse date: {Date}", dateString);
         return null;
     }
-    
 
     /// <summary>
     /// Extract blob path from full URL

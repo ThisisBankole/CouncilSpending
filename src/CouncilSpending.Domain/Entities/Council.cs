@@ -123,4 +123,9 @@ public class Council : Entity
     {
         return _schemas.FirstOrDefault(s => s.IsCategoryField);
     }
+
+    public CouncilSchema? GetPurposeField()
+    {
+        return _schemas.FirstOrDefault(s => s.IsPurposeField);
+    }
 }

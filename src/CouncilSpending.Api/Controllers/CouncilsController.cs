@@ -8,36 +8,51 @@ namespace CouncilSpending.Api.Controllers;
 public class CouncilsController : ControllerBase
 {
     private readonly ICouncilRepository _councilRepository;
+    private readonly ITransactionRepository _transactionRepository; 
     private readonly ILogger<CouncilsController> _logger;
 
     public CouncilsController(
         ICouncilRepository councilRepository,
+        ITransactionRepository transactionRepository,
         ILogger<CouncilsController> logger)
     {
         _councilRepository = councilRepository;
+        _transactionRepository = transactionRepository;
         _logger = logger;
     }
 
-    /// <summary>
-    /// Get all councils
-    /// </summary>
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
         var councils = await _councilRepository.GetAllAsync();
         
-        return Ok(councils.Select(c => new
+        var summaries = new List<object>();
+        
+        foreach (var council in councils)
         {
-            c.Id,
-            c.Slug,
-            c.DisplayName,
-            c.WebsiteUrl,
-            TemporalPattern = c.TemporalPattern.ToString(),
-            FileFormat = c.FileFormat.ToString(),
-            AccessPattern = c.AccessPattern.ToString(),
-            c.Population,
-            c.LastScraped
-        }));
+            var count = await _transactionRepository.GetCountByCouncilAsync(council.Id);
+            var total = await _transactionRepository.GetTotalAmountByCouncilAsync(council.Id);
+            
+            var transactions = await _transactionRepository.GetByCouncilAsync(council.Id);
+            var dateRange = transactions.Any() 
+                ? new { 
+                    start = transactions.Min(t => t.ExtractedDate), 
+                    end = transactions.Max(t => t.ExtractedDate) 
+                }
+                : new { start = DateTime.UtcNow, end = DateTime.UtcNow };
+            
+            summaries.Add(new
+            {
+                id = council.Id,
+                slug = council.Slug,
+                displayName = council.DisplayName,
+                totalSpending = total,
+                transactionCount = count,
+                dateRange
+            });
+        }
+        
+        return Ok(summaries);
     }
 
     /// <summary>
@@ -106,7 +121,42 @@ public class CouncilsController : ControllerBase
     public async Task<IActionResult> Exists(string slug)
     {
         var exists = await _councilRepository.ExistsAsync(slug);
-        
+
         return Ok(new { slug, exists });
+    }
+    
+    /// <summary>
+    /// Get council summary with spending statistics
+    /// </summary>
+    [HttpGet("{slug}/summary")]
+    public async Task<IActionResult> GetSummary(string slug)
+    {
+        var council = await _councilRepository.GetBySlugAsync(slug);
+        
+        if (council == null)
+        {
+            return NotFound(new { message = $"Council '{slug}' not found" });
+        }
+
+        var count = await _transactionRepository.GetCountByCouncilAsync(council.Id);
+        var total = await _transactionRepository.GetTotalAmountByCouncilAsync(council.Id);
+        
+        var transactions = await _transactionRepository.GetByCouncilAsync(council.Id);
+        var dateRange = transactions.Any() 
+            ? new { 
+                start = transactions.Min(t => t.ExtractedDate), 
+                end = transactions.Max(t => t.ExtractedDate) 
+            }
+            : new { start = DateTime.UtcNow, end = DateTime.UtcNow };
+
+        return Ok(new
+        {
+            id = council.Id,
+            slug = council.Slug,
+            displayName = council.DisplayName,
+            totalSpending = total,
+            transactionCount = count,
+            dateRange
+        });
     }
 }

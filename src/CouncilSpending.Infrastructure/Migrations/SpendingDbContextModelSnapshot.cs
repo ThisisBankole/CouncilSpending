@@ -133,6 +133,10 @@ namespace CouncilSpending.Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_date_field");
 
+                    b.Property<bool>("IsPurposeField")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_purpose_field");
+
                     b.Property<bool>("IsVendorField")
                         .HasColumnType("boolean")
                         .HasColumnName("is_vendor_field");
@@ -236,6 +240,11 @@ namespace CouncilSpending.Infrastructure.Migrations
                     b.Property<DateTime>("ExtractedDate")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("extracted_date");
+
+                    b.Property<string>("ExtractedPurpose")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("extracted_purpose");
 
                     b.Property<string>("ExtractedVendor")
                         .IsRequired()

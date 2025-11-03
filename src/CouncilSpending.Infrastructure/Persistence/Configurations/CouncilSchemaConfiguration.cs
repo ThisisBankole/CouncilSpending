@@ -52,6 +52,10 @@ public class CouncilSchemaConfiguration : IEntityTypeConfiguration<CouncilSchema
             .HasColumnName("is_category_field")
             .IsRequired();
 
+        builder.Property(s => s.IsPurposeField)
+            .HasColumnName("is_purpose_field")
+            .IsRequired();
+
         builder.Property(s => s.CreatedAt)
             .HasColumnName("created_at")
             .IsRequired();

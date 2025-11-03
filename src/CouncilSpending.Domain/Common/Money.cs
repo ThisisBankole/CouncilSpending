@@ -17,8 +17,8 @@ public sealed class Money : ValueObject
 
     public static Money Create(decimal amount, string currency = "GBP")
     {
-        if (amount < 0)
-            throw new ArgumentException("Amount cannot be negative", nameof(amount));
+        // if (amount < 0)
+           // throw new ArgumentException("Amount cannot be negative", nameof(amount));
 
         if (string.IsNullOrWhiteSpace(currency))
             throw new ArgumentException("Currency cannot be empty", nameof(currency));

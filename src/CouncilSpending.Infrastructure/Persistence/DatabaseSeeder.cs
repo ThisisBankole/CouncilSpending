@@ -30,7 +30,12 @@ public static class DatabaseSeeder
             councilId: 0,
             columnName: "Authority Name",
             displayName: "Authority",
-            columnType: "text"
+            columnType: "text",
+            isVendorField: false,
+            isAmountField: false,
+            isDateField: false,
+            isCategoryField: false,
+            isPurposeField: false
         ));
 
         salford.AddSchema(CouncilSchema.Create(
@@ -38,28 +43,47 @@ public static class DatabaseSeeder
             columnName: "Date of Payment",
             displayName: "Payment Date",
             columnType: "date",
-            isDateField: true  // ← Mark as date field
+            isVendorField: false,
+            isAmountField: false,
+            isDateField: true,  // ← Mark as date field
+            isCategoryField: false,
+            isPurposeField: false
         ));
 
         salford.AddSchema(CouncilSchema.Create(
             councilId: 0,
             columnName: "DocumentNo",
             displayName: "Document Number",
-            columnType: "text"
+            columnType: "text",
+            isVendorField: false,
+            isAmountField: false,
+            isDateField: false,
+            isCategoryField: false,
+            isPurposeField: false
         ));
 
         salford.AddSchema(CouncilSchema.Create(
             councilId: 0,
             columnName: "Gross",
             displayName: "Gross Amount",
-            columnType: "number"
+            columnType: "number",
+            isVendorField: false,
+            isAmountField: false,
+            isDateField: false,
+            isCategoryField: false,
+            isPurposeField: false
         ));
 
         salford.AddSchema(CouncilSchema.Create(
             councilId: 0,
             columnName: "VAT",
             displayName: "VAT",
-            columnType: "number"
+            columnType: "number",
+            isVendorField: false,
+            isAmountField: false,
+            isDateField: false,
+            isCategoryField: false,
+            isPurposeField: false
         ));
 
         salford.AddSchema(CouncilSchema.Create(
@@ -67,7 +91,11 @@ public static class DatabaseSeeder
             columnName: "Net",
             displayName: "Net Amount",
             columnType: "number",
-            isAmountField: true  // ← Mark as amount field
+            isVendorField: false,
+            isAmountField: true,  // ← Mark as amount field
+            isDateField: false,
+            isCategoryField: false,
+            isPurposeField: false
         ));
 
         salford.AddSchema(CouncilSchema.Create(
@@ -75,7 +103,11 @@ public static class DatabaseSeeder
             columnName: "Vendor Name",
             displayName: "Supplier",
             columnType: "text",
-            isVendorField: true  // ← Mark as vendor field
+            isVendorField: true,  // ← Mark as vendor field
+            isAmountField: false,
+            isDateField: false,
+            isCategoryField: false,
+            isPurposeField: false
         ));
 
         salford.AddSchema(CouncilSchema.Create(
@@ -83,14 +115,23 @@ public static class DatabaseSeeder
             columnName: "Service Area",
             displayName: "Department",
             columnType: "text",
-            isCategoryField: true  // ← Mark as category field
+            isVendorField: false,
+            isAmountField: false,
+            isDateField: false,
+            isCategoryField: true,  // ← Mark as category field
+            isPurposeField: false
         ));
 
         salford.AddSchema(CouncilSchema.Create(
             councilId: 0,
             columnName: "GL Description",
             displayName: "Account Description",
-            columnType: "text"
+            columnType: "text",
+            isVendorField: false,
+            isAmountField: false,
+            isDateField: false,
+            isCategoryField: false,
+            isPurposeField: true  // ← Mark as purpose field
         ));
 
         // Save to database

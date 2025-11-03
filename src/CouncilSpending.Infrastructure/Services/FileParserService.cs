@@ -3,6 +3,7 @@ using CsvHelper;
 using CsvHelper.Configuration;
 using OfficeOpenXml;
 using CouncilSpending.Application.Interfaces;
+using System.Text;
 
 namespace CouncilSpending.Infrastructure.Services;
 
@@ -18,7 +19,6 @@ public class FileParserService : IFileParserService
         string filePath, 
         CancellationToken cancellationToken = default)
     {
-        // Check if file exists
         if (!File.Exists(filePath))
         {
             throw new FileNotFoundException($"CSV file not found: {filePath}");
@@ -26,7 +26,11 @@ public class FileParserService : IFileParserService
 
         var rows = new List<Dictionary<string, string>>();
 
-        // Configure CSV reader
+        
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+  
+        var encoding = Encoding.GetEncoding("Windows-1252");
+
         var config = new CsvConfiguration(CultureInfo.InvariantCulture)
         {
             HasHeaderRecord = true,
@@ -34,11 +38,9 @@ public class FileParserService : IFileParserService
             MissingFieldFound = null
         };
 
-        // Open and read CSV file
-        using var reader = new StreamReader(filePath);
+        using var reader = new StreamReader(filePath, encoding);
         using var csv = new CsvReader(reader, config);
 
-        // Read all records as dictionaries
         await csv.ReadAsync();
         csv.ReadHeader();
 
@@ -60,10 +62,9 @@ public class FileParserService : IFileParserService
     }
 
     public async Task<List<Dictionary<string, string>>> ParseXlsxAsync(
-        string filePath, 
-        CancellationToken cancellationToken = default)
+    string filePath, 
+    CancellationToken cancellationToken = default)
     {
-        // Check if file exists
         if (!File.Exists(filePath))
         {
             throw new FileNotFoundException($"XLSX file not found: {filePath}");
@@ -71,51 +72,69 @@ public class FileParserService : IFileParserService
 
         var rows = new List<Dictionary<string, string>>();
 
-        // Open Excel file
         using var package = new ExcelPackage(new FileInfo(filePath));
         
-        // Get first worksheet
-        var worksheet = package.Workbook.Worksheets.FirstOrDefault();
-        
-        if (worksheet == null)
+        if (package.Workbook.Worksheets.Count == 0)
         {
             throw new InvalidOperationException("Excel file has no worksheets");
         }
 
-        // Get dimensions
-        var rowCount = worksheet.Dimension?.Rows ?? 0;
-        var colCount = worksheet.Dimension?.Columns ?? 0;
-
-        if (rowCount == 0 || colCount == 0)
+        
+        foreach (var worksheet in package.Workbook.Worksheets)
         {
-            return rows; // Empty worksheet
-        }
+            var rowCount = worksheet.Dimension?.Rows ?? 0;
+            var colCount = worksheet.Dimension?.Columns ?? 0;
 
-        // Read headers from first row
-        var headers = new List<string>();
-        for (int col = 1; col <= colCount; col++)
-        {
-            var headerValue = worksheet.Cells[1, col].Text?.Trim() ?? string.Empty;
-            headers.Add(headerValue);
-        }
-
-        // Read data rows (starting from row 2)
-        for (int row = 2; row <= rowCount; row++)
-        {
-            var rowDict = new Dictionary<string, string>();
-
-            for (int col = 1; col <= colCount; col++)
+            if (rowCount < 2 || colCount == 0)
             {
-                var header = headers[col - 1];
-                var cellValue = worksheet.Cells[row, col].Text?.Trim() ?? string.Empty;
-                rowDict[header] = cellValue;
+                continue; // Skip empty or single-row sheets
             }
 
-            rows.Add(rowDict);
+          
+            var headers = new List<string>();
+            for (int col = 1; col <= colCount; col++)
+            {
+                var headerValue = worksheet.Cells[1, col].Text?.Trim() ?? string.Empty;
+                headers.Add(headerValue);
+            }
+
+            
+            var hasDataColumns = headers.Any(h => 
+                h.Contains("supplier", StringComparison.OrdinalIgnoreCase) ||
+                h.Contains("vendor", StringComparison.OrdinalIgnoreCase) ||
+                h.Contains("amount", StringComparison.OrdinalIgnoreCase) ||
+                h.Contains("date", StringComparison.OrdinalIgnoreCase));
+
+            if (!hasDataColumns)
+            {
+                continue; 
+            }
+
+            
+            for (int row = 2; row <= rowCount; row++)
+            {
+                var rowDict = new Dictionary<string, string>();
+
+                for (int col = 1; col <= colCount; col++)
+                {
+                    var header = headers[col - 1];
+                    var cellValue = worksheet.Cells[row, col].Text?.Trim() ?? string.Empty;
+                    rowDict[header] = cellValue;
+                }
+
+                rows.Add(rowDict);
+            }
+
+            // If we found data, use this sheet
+            if (rows.Count > 0)
+            {
+                break;
+            }
         }
 
         return await Task.FromResult(rows);
     }
+
 
     public async Task<List<Dictionary<string, string>>> ParseFileAsync(
         string filePath,

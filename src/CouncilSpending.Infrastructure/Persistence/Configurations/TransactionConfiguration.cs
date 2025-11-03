@@ -76,6 +76,10 @@ public class TransactionConfiguration : IEntityTypeConfiguration<Transaction>
             .HasColumnName("extracted_category")
             .HasMaxLength(200);
 
+        builder.Property(t => t.ExtractedPurpose)
+            .HasColumnName("extracted_purpose")
+            .HasMaxLength(300);
+
         builder.Property(t => t.CreatedAt)
             .HasColumnName("created_at")
             .IsRequired();

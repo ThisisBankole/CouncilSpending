@@ -4,6 +4,7 @@ using CouncilSpending.Application.Interfaces;
 using CouncilSpending.Domain.Repositories;
 using CouncilSpending.Domain.Entities;
 using CouncilSpending.Domain.ValueObjects;
+using CouncilSpending.Domain.Enums;
 
 namespace CouncilSpending.Application.Commands.ScrapeCouncil;
 
@@ -99,28 +100,32 @@ public class ScrapeCouncilCommandHandler
                 metadata.FileSizeBytes);
 
             // Check if we already have this file
-            var existingFile = await _scrapedFileRepository.GetByFileHashAsync(
-                metadata.FileHash,
-                cancellationToken);
-
-            if (existingFile != null)
+            if (council.TemporalPattern != TemporalPattern.RollingCumulative)
+            
             {
-                // Clean up temp file
-                File.Delete(localFilePath);
+                var existingFile = await _scrapedFileRepository.GetByFileHashAsync(
+                    metadata.FileHash,
+                    cancellationToken);
 
-                _logger.LogInformation(
-                    "File already exists in database (ID: {Id})",
-                    existingFile.Id);
-
-                return new ScrapeCouncilResult
+                if (existingFile != null)
                 {
-                    Success = true,
-                    Message = "File already scraped (duplicate)",
-                    ScrapedFileId = existingFile.Id,
-                    BlobUrl = existingFile.BlobPath,
-                    FileName = metadata.FileName,
-                    FileSizeBytes = metadata.FileSizeBytes
-                };
+                    // Clean up temp file
+                    File.Delete(localFilePath);
+
+                    _logger.LogInformation(
+                        "File already exists in database (ID: {Id})",
+                        existingFile.Id);
+
+                    return new ScrapeCouncilResult
+                    {
+                        Success = true,
+                        Message = "File already scraped (duplicate)",
+                        ScrapedFileId = existingFile.Id,
+                        BlobUrl = existingFile.BlobPath,
+                        FileName = metadata.FileName,
+                        FileSizeBytes = metadata.FileSizeBytes
+                    };
+                }
             }
 
             // Upload to blob storage
@@ -138,8 +143,8 @@ public class ScrapeCouncilCommandHandler
             _logger.LogInformation("Upload successful: {BlobUrl}", blobUrl);
 
             // Create temporal coverage (date range)
-            var monthNumber = GetMonthNumber(request.Month);
-            var temporalCoverage = DateRange.CreateMonth(request.Year, monthNumber);
+            //var monthNumber = GetMonthNumber(request.Month);
+            var temporalCoverage = DateRange.CreateMonth(request.Year, GetMonthNumber(request.Month));
 
             _logger.LogInformation(
                 "Temporal coverage: {Coverage}",

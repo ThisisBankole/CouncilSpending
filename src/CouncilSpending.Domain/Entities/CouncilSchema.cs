@@ -12,6 +12,7 @@ public class CouncilSchema : Entity
     public bool IsAmountField { get; private set; }
     public bool IsDateField { get; private set; }
     public bool IsCategoryField { get; private set; }
+    public bool IsPurposeField { get; private set; } 
 
     // Navigation property
     public Council Council { get; private set; } = null!;
@@ -31,7 +32,8 @@ public class CouncilSchema : Entity
         bool isVendorField,
         bool isAmountField,
         bool isDateField,
-        bool isCategoryField)
+        bool isCategoryField,
+        bool isPurposeField) 
     {
         CouncilId = councilId;
         ColumnName = columnName;
@@ -41,6 +43,7 @@ public class CouncilSchema : Entity
         IsAmountField = isAmountField;
         IsDateField = isDateField;
         IsCategoryField = isCategoryField;
+        IsPurposeField = isPurposeField;
     }
 
     public static CouncilSchema Create(
@@ -51,7 +54,8 @@ public class CouncilSchema : Entity
         bool isVendorField = false,
         bool isAmountField = false,
         bool isDateField = false,
-        bool isCategoryField = false)
+        bool isCategoryField = false,
+        bool isPurposeField = false)
     {
         if (string.IsNullOrWhiteSpace(columnName))
             throw new ArgumentException("Column name cannot be empty", nameof(columnName));
@@ -67,6 +71,7 @@ public class CouncilSchema : Entity
             isVendorField,
             isAmountField,
             isDateField,
-            isCategoryField);
+            isCategoryField,
+            isPurposeField);
     }
 }

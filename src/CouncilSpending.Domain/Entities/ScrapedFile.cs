@@ -116,4 +116,10 @@ public class ScrapedFile : Entity
         ErrorMessage = null;
         UpdatedAt = DateTime.UtcNow;
     }
+
+    public void UpdateTemporalCoverage(DateTime start, DateTime end)
+    {
+        TemporalCoverage = DateRange.Create(start, end);
+        UpdatedAt = DateTime.UtcNow;
+    }
 }
