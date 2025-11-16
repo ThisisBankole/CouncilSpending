@@ -30,12 +30,17 @@ public class TransactionsController : ControllerBase
     public async Task<IActionResult> GetTransactions(
         [FromQuery] string? council = null,
         [FromQuery] string? startDate = null,
-        [FromQuery] string? endDate = null)
+        [FromQuery] string? endDate = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 50)
     {
         if (string.IsNullOrEmpty(council))
         {
             return BadRequest(new { message = "Council parameter is required" });
         }
+
+        if (page < 1) page = 1;
+        if (pageSize < 1 || pageSize > 100) pageSize = 50;
 
         var councilEntity = await _councilRepository.GetBySlugAsync(council);
 
@@ -44,7 +49,6 @@ public class TransactionsController : ControllerBase
             return NotFound(new { message = $"Council '{council}' not found" });
         }
         
-        // Parse dates and convert to UTC
         DateTime? parsedStartDate = null;
         DateTime? parsedEndDate = null;
 
@@ -64,17 +68,32 @@ public class TransactionsController : ControllerBase
             }
         }
 
-        var transactions = await _transactionRepository.GetByCouncilAsync(
+        var allTransactions = await _transactionRepository.GetByCouncilAsync(
             councilEntity.Id, 
             parsedStartDate,
             parsedEndDate);
 
+        var totalCount = allTransactions.Count;
+
+        var minDate = allTransactions.Any() ? allTransactions.Min(t => t.ExtractedDate) : (DateTime?)null;
+        var maxDate = allTransactions.Any() ? allTransactions.Max(t => t.ExtractedDate) : (DateTime?)null;
+
+
+        var transactions = allTransactions
+            .OrderByDescending(t=> t.ExtractedDate)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToList();
+
         return Ok(new
         {
             Council = councilEntity.DisplayName,
-            Count = transactions.Count,
-            StartDate = parsedStartDate,
-            EndDate = parsedEndDate,
+            Count = totalCount,
+            Page = page,
+            PageSize = pageSize,
+            TotalPages = (int)Math.Ceiling(totalCount / (double)pageSize),
+            StartDate = minDate,
+            EndDate = maxDate,
             Transactions = transactions.Select(t => new
             {
                 t.Id,
@@ -83,7 +102,7 @@ public class TransactionsController : ControllerBase
                 Amount = t.ExtractedAmount.Amount,
                 Currency = t.ExtractedAmount.Currency,
                 Category = t.ExtractedCategory,
-                NativeData = t.NativeData // Full original CSV row
+                Purpose = t.ExtractedPurpose
             })
         });
     }
@@ -126,7 +145,8 @@ public class TransactionsController : ControllerBase
                 Vendor = t.ExtractedVendor,
                 Amount = t.ExtractedAmount.Amount,
                 Currency = t.ExtractedAmount.Currency,
-                Category = t.ExtractedCategory
+                Category = t.ExtractedCategory,
+                Purpose = t.ExtractedPurpose
             })
         });
     }
@@ -143,7 +163,7 @@ public class TransactionsController : ControllerBase
         }
 
         var councilEntity = await _councilRepository.GetBySlugAsync(council);
-        
+
         if (councilEntity == null)
         {
             return NotFound(new { message = $"Council '{council}' not found" });
@@ -158,6 +178,28 @@ public class TransactionsController : ControllerBase
             TransactionCount = count,
             TotalSpent = total,
             Currency = "GBP"
+        });
+    }
+    
+    /// <summary>
+    /// Get transaction details by ID (e.g., /api/transactions/12345)
+    /// </summary>
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetTransactionDetails(int id)
+    {
+        var transaction = await _transactionRepository.GetByIdAsync(id);
+        
+        if (transaction == null)
+        {
+            return NotFound(new { message = $"Transaction with ID {id} not found" });
+        }
+
+        var council = await _councilRepository.GetByIdAsync(transaction.CouncilId);
+
+        return Ok(new
+        {
+            CouncilName = council?.DisplayName ?? "Unknown",
+            NativeData = transaction.NativeData
         });
     }
 }

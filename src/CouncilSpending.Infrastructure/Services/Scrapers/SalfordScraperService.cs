@@ -35,10 +35,10 @@ public class SalfordScraperService : ICouncilScraperService
                 month, 
                 year);
 
-            //  Download the webpage
+            
             var html = await DownloadPageAsync(cancellationToken);
 
-            // Find the CSV download link
+            
             var downloadUrl = FindDownloadLink(html, month, year);
 
             if (string.IsNullOrEmpty(downloadUrl))
@@ -93,7 +93,7 @@ public class SalfordScraperService : ICouncilScraperService
         var doc = new HtmlDocument();
         doc.LoadHtml(html);
 
-        // Find all links
+  
         var links = doc.DocumentNode.SelectNodes("//a[@href]");
 
         if (links == null)
@@ -111,20 +111,20 @@ public class SalfordScraperService : ICouncilScraperService
             var href = link.GetAttributeValue("href", string.Empty);
             var text = link.InnerText.Trim();
 
-            // CRITICAL: Only accept CSV files!
+           
             var hrefLower = href.ToLowerInvariant();
             
             if (!hrefLower.EndsWith(".csv"))
             {
-                continue; // Skip non-CSV files
+                continue; 
             }
 
-            // Check if href contains the month and year
+
             if (hrefLower.Contains(monthLower) && hrefLower.Contains(year.ToString()))
             {
                 _logger.LogInformation("Match found in href: {Href}", href);
                 
-                // Make absolute URL if needed
+          
                 if (href.StartsWith("http"))
                 {
                     return href;
@@ -135,7 +135,7 @@ public class SalfordScraperService : ICouncilScraperService
                 }
             }
 
-            // Also check link text but ONLY for CSV links
+     
             var textLower = text.ToLowerInvariant();
             
             if (textLower.Contains(monthLower) && 
@@ -168,7 +168,7 @@ public class SalfordScraperService : ICouncilScraperService
     {
         _logger.LogInformation("Downloading file from: {Url}", url);
 
-        // Download file
+        
         var response = await _httpClient.GetAsync(url, cancellationToken);
         response.EnsureSuccessStatusCode();
 
@@ -186,18 +186,18 @@ public class SalfordScraperService : ICouncilScraperService
         
         _logger.LogInformation("Downloaded {Size} bytes", fileBytes.Length);
 
-        // Save to temp location
+    
         var fileName = $"salford-{month}-{year}.csv";
         var tempPath = Path.Combine(Path.GetTempPath(), "council-spending", fileName);
         
-        // Create directory if needed
+
         var directory = Path.GetDirectoryName(tempPath);
         if (!string.IsNullOrEmpty(directory))
         {
             Directory.CreateDirectory(directory);
         }
 
-        // Write file
+      
         await File.WriteAllBytesAsync(tempPath, fileBytes, cancellationToken);
         
         _logger.LogInformation("Saved file to: {Path}", tempPath);

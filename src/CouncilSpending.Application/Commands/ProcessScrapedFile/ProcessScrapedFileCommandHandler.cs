@@ -90,7 +90,7 @@ public class ProcessScrapedFileCommandHandler
             var amountField = council.GetAmountField();
             var dateField = council.GetDateField();
             var categoryField = council.GetCategoryField();
-            
+
             var purposeField = council.GetPurposeField();
 
             DateTime? targetMonthStart = null;
@@ -357,9 +357,6 @@ public class ProcessScrapedFileCommandHandler
         }
     }
 
-    /// <summary>
-    /// Parse amount string, handling currency symbols and commas
-    /// </summary>
     private decimal ParseAmount(string amountString)
     {
         if (string.IsNullOrWhiteSpace(amountString))
@@ -367,7 +364,8 @@ public class ProcessScrapedFileCommandHandler
             return 0;
         }
 
-        // Remove common currency symbols
+        _logger.LogInformation("ParseAmount received: '{RawAmount}'", amountString);
+
         var cleaned = amountString
             .Replace("£", "")
             .Replace("$", "")
@@ -375,24 +373,69 @@ public class ProcessScrapedFileCommandHandler
             .Replace(",", "")
             .Trim();
 
+        // Handle accounting format: (123.45) = -123.45
+        bool isNegative = false;
+        if (cleaned.StartsWith("(") && cleaned.EndsWith(")"))
+        {
+            isNegative = true;
+            cleaned = cleaned.Trim('(', ')');
+        }
+
+        _logger.LogInformation("After cleaning: '{CleanedAmount}'", cleaned);
 
         if (decimal.TryParse(cleaned, out decimal amount))
         {
-            return amount;
+            var finalAmount = isNegative ? -amount : amount;
+            _logger.LogInformation("Parsed successfully: {Amount}", finalAmount);
+            return finalAmount;
         }
-
 
         _logger.LogWarning("Failed to parse amount: {Amount}", amountString);
         return 0;
     }
 
-   private DateTime? ParseDate(string dateString)
+    private DateTime? ParseDate(string dateString)
     {
-        if (string.IsNullOrWhiteSpace(dateString)) return null;
+        if (string.IsNullOrWhiteSpace(dateString))
+        {
+            return null;
+        }
 
         var trimmed = dateString.Trim();
+        
+        _logger.LogInformation("Attempting to parse date: '{DateString}'", trimmed);
 
-       
+        var ukFormats = new[]
+        {
+            "dd/MM/yyyy",
+            "d/M/yyyy",
+            "dd/MM/yy",
+            "d/M/yy",
+            "dd-MMM-yy",
+            "d-MMM-yy",
+            "dd-MMM-yyyy",
+            "d-MMM-yyyy",
+            "dd-MM-yyyy",
+            "d-M-yyyy"
+        };
+
+        var englishCulture = System.Globalization.CultureInfo.GetCultureInfo("en-GB");
+        
+        foreach (var format in ukFormats)
+        {
+            if (DateTime.TryParseExact(
+                trimmed,
+                format,
+                englishCulture,
+                System.Globalization.DateTimeStyles.None,
+                out DateTime parsedDate))
+            {
+                _logger.LogInformation("Successfully parsed '{DateString}' using format '{Format}' -> {ParsedDate}", 
+                    trimmed, format, parsedDate);
+                return DateTime.SpecifyKind(parsedDate, DateTimeKind.Utc);
+            }
+        }
+
         var isoFormats = new[] { "yyyy-MM-dd", "yyyy/MM/dd", "yyyyMMdd" };
         
         foreach (var format in isoFormats)
@@ -401,37 +444,13 @@ public class ProcessScrapedFileCommandHandler
                 System.Globalization.CultureInfo.InvariantCulture,
                 System.Globalization.DateTimeStyles.None, out DateTime parsed))
             {
+                _logger.LogInformation("Successfully parsed '{DateString}' using ISO format '{Format}' -> {ParsedDate}", 
+                    trimmed, format, parsed);
                 return DateTime.SpecifyKind(parsed, DateTimeKind.Utc);
             }
         }
 
-        
-        var usFormats = new[] { "M/d/yyyy", "MM/dd/yyyy", "M/d/yy", "MM/dd/yy" };
-        
-        foreach (var format in usFormats)
-        {
-            if (DateTime.TryParseExact(trimmed, format, 
-                System.Globalization.CultureInfo.InvariantCulture,
-                System.Globalization.DateTimeStyles.None, out DateTime parsed))
-            {
-                return DateTime.SpecifyKind(parsed, DateTimeKind.Utc);
-            }
-        }
-
-    
-        var ukFormats = new[] { "d/M/yyyy", "dd/MM/yyyy", "dd-MM-yyyy", "d-M-yyyy", "dd-MMM-yyyy", "d-MMM-yyyy", "dd-MMM-yy", "d-MMM-yy" };
-        
-        foreach (var format in ukFormats)
-        {
-            if (DateTime.TryParseExact(trimmed, format,
-                System.Globalization.CultureInfo.InvariantCulture,
-                System.Globalization.DateTimeStyles.None, out DateTime parsed))
-            {
-                return DateTime.SpecifyKind(parsed, DateTimeKind.Utc);
-            }
-        }
-
-        _logger.LogWarning("Failed to parse date: {Date}", dateString);
+        _logger.LogWarning("Failed to parse date: '{DateString}'. Tried all formats.", trimmed);
         return null;
     }
 

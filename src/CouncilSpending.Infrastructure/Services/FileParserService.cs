@@ -11,7 +11,7 @@ public class FileParserService : IFileParserService
 {
     public FileParserService()
     {
-        // Required for EPPlus (non-commercial use)
+       
         ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
     }
 
@@ -26,9 +26,7 @@ public class FileParserService : IFileParserService
 
         var rows = new List<Dictionary<string, string>>();
 
-        
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-  
         var encoding = Encoding.GetEncoding("Windows-1252");
 
         var config = new CsvConfiguration(CultureInfo.InvariantCulture)
@@ -43,16 +41,21 @@ public class FileParserService : IFileParserService
 
         await csv.ReadAsync();
         csv.ReadHeader();
+        
+        // Filter out empty headers
+        var headers = csv.HeaderRecord
+            .Select((header, index) => new { header, index })
+            .Where(x => !string.IsNullOrWhiteSpace(x.header))
+            .ToList();
 
         while (await csv.ReadAsync())
         {
             var row = new Dictionary<string, string>();
-            var headers = csv.HeaderRecord;
 
-            foreach (var header in headers)
+            foreach (var headerInfo in headers)
             {
-                var value = csv.GetField(header) ?? string.Empty;
-                row[header] = value;
+                var value = csv.GetField(headerInfo.index) ?? string.Empty;
+                row[headerInfo.header] = value;
             }
 
             rows.Add(row);
@@ -87,7 +90,7 @@ public class FileParserService : IFileParserService
 
             if (rowCount < 2 || colCount == 0)
             {
-                continue; // Skip empty or single-row sheets
+                continue; 
             }
 
           
@@ -118,14 +121,24 @@ public class FileParserService : IFileParserService
                 for (int col = 1; col <= colCount; col++)
                 {
                     var header = headers[col - 1];
-                    var cellValue = worksheet.Cells[row, col].Text?.Trim() ?? string.Empty;
-                    rowDict[header] = cellValue;
+                    var cell = worksheet.Cells[row, col];
+
+                    if (cell.Value is DateTime dateValue)
+                    {
+                        rowDict[header] = dateValue.ToString("dd/MM/yyyy");
+                    }
+                    else
+                    {
+                        var cellValue = cell.Text?.Trim() ?? string.Empty;
+                        rowDict[header] = cellValue;
+                    }
+                    
                 }
 
                 rows.Add(rowDict);
             }
 
-            // If we found data, use this sheet
+     
             if (rows.Count > 0)
             {
                 break;

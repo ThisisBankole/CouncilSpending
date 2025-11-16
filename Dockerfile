@@ -1,5 +1,6 @@
 
 FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+ARG CACHEBUST=1 
 WORKDIR /src
 
 
@@ -8,6 +9,7 @@ COPY ["src/CouncilSpending.Application/CouncilSpending.Application.csproj", "src
 COPY ["src/CouncilSpending.Domain/CouncilSpending.Domain.csproj", "src/CouncilSpending.Domain/"]
 COPY ["src/CouncilSpending.Infrastructure/CouncilSpending.Infrastructure.csproj", "src/CouncilSpending.Infrastructure/"]
 RUN dotnet restore "src/CouncilSpending.Api/CouncilSpending.Api.csproj"
+RUN echo "Cache bust: $CACHEBUST" 
 
 
 COPY . .

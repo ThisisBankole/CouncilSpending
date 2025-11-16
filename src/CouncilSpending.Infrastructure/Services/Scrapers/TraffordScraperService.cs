@@ -76,10 +76,10 @@ public class TraffordScraperService : ICouncilScraperService
     {
         _logger.LogInformation("Splitting CSV by month: {Path}", fullCsvPath);
 
-        // Parse the full CSV
+        
         var allRows = await _fileParser.ParseFileAsync(fullCsvPath, cancellationToken);
 
-        // Group transactions by month
+       
         var transactionsByMonth = new Dictionary<string, List<Dictionary<string, string>>>();
 
         foreach (var row in allRows)
@@ -100,7 +100,7 @@ public class TraffordScraperService : ICouncilScraperService
 
         _logger.LogInformation("Found {MonthCount} months in CSV", transactionsByMonth.Count);
 
-        // Create CSV for the requested month
+ 
         var targetDate = ParseMonthYear(requestedMonth, requestedYear);
         var targetMonthKey = targetDate.ToString("yyyy-MM");
 
@@ -139,14 +139,14 @@ public class TraffordScraperService : ICouncilScraperService
         using var writer = new StreamWriter(filePath);
         using var csv = new CsvWriter(writer, config);
 
-        // Write header
+
         foreach (var header in rows[0].Keys)
         {
             csv.WriteField(header);
         }
         csv.NextRecord();
 
-        // Write rows
+        
         foreach (var row in rows)
         {
             foreach (var value in row.Values)
@@ -221,10 +221,10 @@ public class TraffordScraperService : ICouncilScraperService
 
         _logger.LogInformation("Extracting ZIP: {ZipPath} to {ExtractDir}", zipPath, extractDir);
 
-        // Extract all files
+
         ZipFile.ExtractToDirectory(zipPath, extractDir);
 
-        // Find the CSV file (should be only one, or pick the largest)
+      
         var csvFiles = Directory.GetFiles(extractDir, "*.csv");
 
         if (csvFiles.Length == 0)
@@ -238,11 +238,11 @@ public class TraffordScraperService : ICouncilScraperService
 
         _logger.LogInformation("Found CSV in ZIP: {CsvFile}", Path.GetFileName(csvFile));
 
-        // Move to main temp directory with proper name
+      
         var finalPath = Path.Combine(tempDir, $"trafford-full-{month}-{year}.csv");
         File.Move(csvFile, finalPath, overwrite: true);
 
-        // Clean up extract directory
+  
         Directory.Delete(extractDir, recursive: true);
 
         return finalPath;

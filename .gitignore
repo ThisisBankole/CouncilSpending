@@ -90,3 +90,9 @@ appsettings.Local.json
 
 # Mac
 .DS_Store
+
+
+q.sql
+test.csv
+
+deploy.sh

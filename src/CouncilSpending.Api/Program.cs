@@ -18,27 +18,43 @@ builder.Services.AddInfrastructure(builder.Configuration);
 
 builder.Services.AddBackgroundServices();
 
-builder.Services.AddMediatR(cfg => 
+builder.Services.AddMediatR(cfg =>
     cfg.RegisterServicesFromAssembly(typeof(ProcessScrapedFileCommand).Assembly));
 
 
+
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
+});
+
+
+
+
 var app = builder.Build();
+
+app.UseCors();
 
 
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
-    
+
     try
     {
         var context = services.GetRequiredService<SpendingDbContext>();
-        
+
         // Apply any pending migrations
         await context.Database.MigrateAsync();
-        
+
         // Seed data
         await DatabaseSeeder.SeedAsync(context);
-        
+
         app.Logger.LogInformation("Database seeded successfully");
     }
     catch (Exception ex)

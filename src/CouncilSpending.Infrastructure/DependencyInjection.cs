@@ -46,6 +46,10 @@ public static class DependencyInjection
         services.AddScoped<ICouncilScraperService, ManchesterScraperService>();
         services.AddScoped<ICouncilScraperService, WiganScraperService>();
         services.AddScoped<ICouncilScraperService, TraffordScraperService>();
+        services.AddScoped<ICouncilScraperService, OldhamScraperService>();
+        services.AddScoped<ICouncilScraperService, TamesideScraperService>();
+        services.AddScoped<ICouncilScraperService, RochdaleScraperService>();
+        services.AddScoped<ICouncilScraperService, StockportScraperService>();
 
         services.AddHostedService<ScraperBackgroundService>();
 
