@@ -36,6 +36,13 @@ export default function CoveragePage() {
     return date.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
   };
 
+  const formatCouncilName = (name: string) => {
+    return name
+      .replace(' Metropolitan Borough Council', '')
+      .replace(' City Council', '')
+      .replace(' Borough Council', '');
+  };
+
   return (
     <>
       <Navigation />
@@ -46,7 +53,8 @@ export default function CoveragePage() {
             <h1 className="text-2xl font-bold text-white mb-3">Data Coverage</h1>
           </div>
 
-          <div className="bg-brand-gray-900 rounded-lg shadow overflow-hidden border border-brand-gray-800">
+          {/* Desktop Table */}
+          <div className="hidden md:block bg-brand-gray-900 rounded-lg shadow overflow-hidden border border-brand-gray-800">
             <table className="min-w-full divide-y divide-brand-gray-800">
               <thead className="bg-brand-gray-800">
                 <tr className='font-slab'>
@@ -65,7 +73,7 @@ export default function CoveragePage() {
                 {data.councils.map((council, idx) => (
                   <tr key={idx} className="hover:bg-brand-gray-800 transition-colors">
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-white">
-                      {council.council}
+                      {formatCouncilName(council.council)}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-brand-gray-400">
                       {formatDate(council.from)}
@@ -77,6 +85,22 @@ export default function CoveragePage() {
                 ))}
               </tbody>
             </table>
+          </div>
+
+          {/* Mobile Cards */}
+          <div className="md:hidden space-y-3">
+            {data.councils.map((council, idx) => (
+              <div key={idx} className="bg-brand-gray-900 rounded-lg p-4 border border-brand-gray-800">
+                <div className="text-sm font-medium text-white mb-2">
+                  {formatCouncilName(council.council)}
+                </div>
+                <div className="flex justify-between text-xs text-brand-gray-400">
+                  <span>{formatDate(council.from)}</span>
+                  <span>→</span>
+                  <span>{formatDate(council.to)}</span>
+                </div>
+              </div>
+            ))}
           </div>
 
           <div className="mt-8 bg-brand-gray-900 rounded-lg shadow p-6 border border-brand-gray-800">

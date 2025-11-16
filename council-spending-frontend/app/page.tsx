@@ -189,65 +189,108 @@ export default function TransactionsPage() {
 
           {!loading && !error && (
             <>
-              <div className="bg-brand-gray-800 rounded-lg shadow-md overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-brand-gray-700">
-                    <thead className="bg-brand-gray-900">
+              {/* Desktop Table */}
+              <div className="hidden md:block bg-brand-gray-800 rounded-lg shadow-md overflow-hidden">
+                <table className="min-w-full divide-y divide-brand-gray-700">
+                  <thead className="bg-brand-gray-900">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-brand-gray-400 uppercase">
+                        Date
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-brand-gray-400 uppercase">
+                        Vendor
+                      </th>
+                      <th className="px-6 py-3 text-right text-xs font-medium text-brand-gray-400 uppercase">
+                        Amount
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-brand-gray-400 uppercase">
+                        Category
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-brand-gray-400 uppercase">
+                        Purpose
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-brand-gray-800 divide-y divide-brand-gray-700">
+                    {filteredTransactions.length === 0 ? (
                       <tr>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-brand-gray-400 uppercase">
-                          Date
-                        </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-brand-gray-400 uppercase">
-                          Vendor
-                        </th>
-                        <th className="px-6 py-3 text-right text-xs font-medium text-brand-gray-400 uppercase">
-                          Amount
-                        </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-brand-gray-400 uppercase">
-                          Category
-                        </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-brand-gray-400 uppercase">
-                          Purpose
-                        </th>
+                        <td colSpan={5} className="px-6 py-12 text-center text-brand-gray-400">
+                          {searchTerm ? 'No transactions match your search' : 'No transactions found'}
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody className="bg-brand-gray-800 divide-y divide-brand-gray-700">
-                      {filteredTransactions.length === 0 ? (
-                        <tr>
-                          <td colSpan={5} className="px-6 py-12 text-center text-brand-gray-400">
-                            {searchTerm ? 'No transactions match your search' : 'No transactions found'}
+                    ) : (
+                      filteredTransactions.map((transaction) => (
+                        <tr 
+                          key={transaction.id} 
+                          onClick={() => handleRowClick(transaction.id)}
+                          className="hover:bg-brand-gray-700 cursor-pointer transition-colors"
+                        >
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-100 font-mono">
+                            {formatDate(transaction.date)}
+                          </td>
+                          <td className="px-6 py-4 text-sm text-gray-100 font-mono">
+                            {transaction.vendor}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-100 text-right">
+                            {formatCurrency(transaction.amount)}
+                          </td>
+                          <td className="px-6 py-4 text-sm text-brand-gray-300 font-mono">
+                            {transaction.category || '-'}
+                          </td>
+                          <td className="px-6 py-4 text-sm text-brand-gray-300 font-mono">
+                            {transaction.purpose || '-'}
                           </td>
                         </tr>
-                      ) : (
-                        filteredTransactions.map((transaction) => (
-                          <tr 
-                            key={transaction.id} 
-                            onClick={() => handleRowClick(transaction.id)}
-                            className="hover:bg-brand-gray-700 cursor-pointer transition-colors"
-                          >
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-100 font-mono">
-                              {formatDate(transaction.date)}
-                            </td>
-                            <td className="px-6 py-4 text-sm text-gray-100 font-mono">
-                              {transaction.vendor}
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-100 text-right">
-                              {formatCurrency(transaction.amount)}
-                            </td>
-                            <td className="px-6 py-4 text-sm text-brand-gray-300 font-mono">
-                              {transaction.category || '-'}
-                            </td>
-                            <td className="px-6 py-4 text-sm text-brand-gray-300 font-mono">
-                              {transaction.purpose || '-'}
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
+                      ))
+                    )}
+                  </tbody>
+                </table>
               </div>
 
+              {/* Mobile Cards */}
+              <div className="md:hidden space-y-4">
+                {filteredTransactions.length === 0 ? (
+                  <div className="bg-brand-gray-800 rounded-lg p-6 text-center text-brand-gray-400">
+                    {searchTerm ? 'No transactions match your search' : 'No transactions found'}
+                  </div>
+                ) : (
+                  filteredTransactions.map((transaction) => (
+                    <div
+                      key={transaction.id}
+                      onClick={() => handleRowClick(transaction.id)}
+                      className="bg-brand-gray-800 rounded-lg p-4 space-y-3 cursor-pointer hover:bg-brand-gray-700 transition-colors"
+                    >
+                      <div className="flex justify-between items-start">
+                        <div className="flex-1">
+                          <div className="text-sm font-mono text-gray-100 font-medium">
+                            {transaction.vendor}
+                          </div>
+                          <div className="text-xs text-brand-gray-400 font-mono mt-1">
+                            {formatDate(transaction.date)}
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-sm font-mono font-bold text-gray-100">
+                            {formatCurrency(transaction.amount)}
+                          </div>
+                        </div>
+                      </div>
+                      {transaction.category && (
+                        <div className="text-xs text-brand-gray-400 font-mono">
+                          <span className="text-brand-gray-500">Category:</span> {transaction.category}
+                        </div>
+                      )}
+                      {transaction.purpose && (
+                        <div className="text-xs text-brand-gray-400 font-mono">
+                          <span className="text-brand-gray-500">Purpose:</span> {transaction.purpose}
+                        </div>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Pagination */}
               <div className="bg-brand-gray-800 rounded-lg shadow-md p-4 mt-4 flex items-center justify-between">
                 <div className="text-sm text-brand-gray-400">
                   Page {currentPage} of {totalPages}
@@ -274,50 +317,52 @@ export default function TransactionsPage() {
             </>
           )}
         </div>
-
-        {selectedTransaction && (
-          <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50">
-            <div className="bg-brand-gray-800 rounded-lg shadow-xl max-w-2xl w-full max-h-[80vh] overflow-hidden border border-brand-gray-700">
-              <div className="flex items-center justify-between p-6 border-b border-brand-gray-700">
-                <h3 className="text-xl font-semibold text-gray-100">
-                  Transaction Details
-                </h3>
-                <button
-                  onClick={closeModal}
-                  className="text-brand-gray-400 hover:text-brand-blue-400 transition-colors"
-                  aria-label="Close modal"
-                >
-                  <X className="w-6 h-6" />
-                </button>
-              </div>
-              
-              <div className="p-6 overflow-y-auto max-h-[calc(80vh-100px)]">
-                <p className="text-sm text-brand-gray-400 mb-4">{selectedTransaction.councilName}</p>
-                
-                <div className="space-y-3">
-                  {Object.entries(selectedTransaction.nativeData).map(([key, value]) => (
-                    <div key={key} className="border-b border-brand-gray-700 pb-2">
-                      <dl>
-                      <dt className="text-sm font-medium text-brand-gray-400">{key}</dt>
-                      <dd className="mt-1 text-sm text-gray-100">{value || '-'}</dd>
-                      </dl>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {loadingDetails && (
-          <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50">
-            <div className="bg-brand-gray-800 rounded-lg p-8 border border-brand-gray-700">
-              <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-brand-blue-500"></div>
-              <p className="mt-4 text-brand-gray-400">Loading details...</p>
-            </div>
-          </div>
-        )}
       </div>
+
+      {/* Transaction Details Modal */}
+      {selectedTransaction && (
+        <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50">
+          <div className="bg-brand-gray-800 rounded-lg shadow-xl max-w-2xl w-full max-h-[80vh] overflow-hidden border border-brand-gray-700">
+            <div className="flex items-center justify-between p-6 border-b border-brand-gray-700">
+              <h3 className="text-xl font-semibold text-gray-100">
+                Transaction Details
+              </h3>
+              <button
+                onClick={closeModal}
+                className="text-brand-gray-400 hover:text-brand-blue-400 transition-colors"
+                aria-label="Close modal"
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+            
+            <div className="p-6 overflow-y-auto max-h-[calc(80vh-100px)]">
+              <p className="text-sm text-brand-gray-400 mb-4">{selectedTransaction.councilName}</p>
+              
+              <div className="space-y-3">
+                {Object.entries(selectedTransaction.nativeData).map(([key, value]) => (
+                  <div key={key} className="border-b border-brand-gray-700 pb-2">
+                    <dl>
+                    <dt className="text-sm font-medium text-brand-gray-400">{key}</dt>
+                    <dd className="mt-1 text-sm text-gray-100">{value || '-'}</dd>
+                    </dl>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Loading Details Modal */}
+      {loadingDetails && (
+        <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50">
+          <div className="bg-brand-gray-800 rounded-lg p-8 border border-brand-gray-700">
+            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-brand-blue-500"></div>
+            <p className="mt-4 text-brand-gray-400">Loading details...</p>
+          </div>
+        </div>
+      )}
     </>
   );
 }
