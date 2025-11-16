@@ -1,6 +1,6 @@
 import { Council, Transaction, Vendor, MonthlySpending } from '@/types';
 
-const API_BASE = 'http://council-spending.uksouth.azurecontainer.io:8080/api';
+const API_BASE = 'https://api.councillistener.uk/api';
 
 export async function getCouncils(): Promise<Council[]> {
   const response = await fetch(`${API_BASE}/councils`, {

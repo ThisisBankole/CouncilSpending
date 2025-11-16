@@ -22,7 +22,7 @@ export default function CoveragePage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('http://council-spending.uksouth.azurecontainer.io:8080/api/councils/coverage')
+    fetch('https://api.councillistener.uk/api/councils/coverage')
       .then(res => res.json())
       .then(setData)
       .finally(() => setLoading(false));
