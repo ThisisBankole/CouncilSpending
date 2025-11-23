@@ -245,8 +245,14 @@ export default function TransactionsPage() {
                     id="search"
                     type="text"
                     placeholder="Search vendor name..."
-                    value={draftFilters.vendorSearch}
-                    onChange={(e) => updateDraftFilter('vendorSearch', e.target.value)}
+                    value={appliedFilters.vendorSearch}
+                    onChange={(e) =>{
+                      const searchValue = e.target.value;
+                      setDraftFilters(prev => ({ ...prev, vendorSearch: searchValue }));
+                      setAppliedFilters(prev => ({ ...prev, vendorSearch: searchValue }));
+                      setCurrentPage(1);
+
+                    }}
                     className="w-full pl-10 pr-4 py-2 bg-brand-gray-700 border border-brand-gray-600 text-gray-100 rounded-lg focus:ring-2 focus:ring-brand-blue-500 placeholder:text-brand-gray-400"
                   />
                 </div>
