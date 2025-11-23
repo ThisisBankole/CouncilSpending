@@ -9,6 +9,7 @@ public class ManchesterScraperService : ICouncilScraperService
     private readonly ILogger<ManchesterScraperService> _logger;
     private readonly HttpClient _httpClient;
     private const string BaseUrl = "https://www.manchester.gov.uk/downloads/500397/current_expenditure_exceeding_500_download";
+    private const string ArchiveUrl = "https://www.manchester.gov.uk/downloads/500411/archived_expenditure_exceeding_500_download";
 
     public ManchesterScraperService(
         ILogger<ManchesterScraperService> logger,
@@ -35,21 +36,26 @@ public class ManchesterScraperService : ICouncilScraperService
                 month,
                 year);
 
-            // Download the webpage
-            var html = await DownloadPageAsync(cancellationToken);
-
-            // Find the XLSX download link (Manchester uses Excel files)
+            _logger.LogInformation("Checking main page for {Month} {Year}", month, year);
+            var html = await DownloadPageAsync(BaseUrl, cancellationToken);
             var downloadUrl = FindDownloadLink(html, month, year);
+
+  
+            if (string.IsNullOrEmpty(downloadUrl))
+            {
+                _logger.LogInformation("Not found on main page, checking archive for {Month} {Year}", month, year);
+                html = await DownloadPageAsync(ArchiveUrl, cancellationToken);
+                downloadUrl = FindDownloadLink(html, month, year);
+            }
 
             if (string.IsNullOrEmpty(downloadUrl))
             {
                 throw new InvalidOperationException(
-                    $"Could not find download link for {month} {year}");
+                    $"Could not find download link for {month} {year} on main or archive page");
             }
 
             _logger.LogInformation("Found download URL: {Url}", downloadUrl);
 
-            // Download the file
             var localFilePath = await DownloadFileAsync(
                 downloadUrl,
                 month,
@@ -72,12 +78,11 @@ public class ManchesterScraperService : ICouncilScraperService
         }
     }
 
-    private async Task<string> DownloadPageAsync(CancellationToken cancellationToken)
+    private async Task<string> DownloadPageAsync(string url, CancellationToken cancellationToken)
     {
-        _logger.LogInformation("Downloading page: {Url}", BaseUrl);
+        _logger.LogInformation("Downloading page: {Url}", url);
 
-        var request = new HttpRequestMessage(HttpMethod.Get, BaseUrl);
-
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
         request.Headers.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
 
         var response = await _httpClient.SendAsync(request, cancellationToken);
@@ -95,12 +100,10 @@ public class ManchesterScraperService : ICouncilScraperService
         var doc = new HtmlDocument();
         doc.LoadHtml(html);
 
-       
         var searchText = $"{char.ToUpper(month[0])}{month.Substring(1)} {year}";
 
         _logger.LogInformation("Searching for link containing: {SearchText}", searchText);
 
-        // Find all anchor tags
         var links = doc.DocumentNode.SelectNodes("//a[@href]");
 
         if (links == null)
@@ -114,15 +117,12 @@ public class ManchesterScraperService : ICouncilScraperService
             var href = link.GetAttributeValue("href", string.Empty);
             var text = link.InnerText.Trim();
 
-            _logger.LogDebug("Checking link: Text={Text}, Href={Href}", text, href);
-
-            // Look for Excel files (.xlsx or .xls) containing the month and year
             if ((href.Contains(".xlsx", StringComparison.OrdinalIgnoreCase) ||
-                 href.Contains(".xls", StringComparison.OrdinalIgnoreCase)) &&
-                (text.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
-                 href.Contains(month, StringComparison.OrdinalIgnoreCase)))
+                 href.Contains(".xls", StringComparison.OrdinalIgnoreCase) ||
+                 href.Contains(".csv", StringComparison.OrdinalIgnoreCase)) &&
+                text.Contains(searchText, StringComparison.OrdinalIgnoreCase))
             {
-                // Make sure it's an absolute URL
+           
                 if (!href.StartsWith("http"))
                 {
                     href = new Uri(new Uri(BaseUrl), href).ToString();
@@ -143,11 +143,9 @@ public class ManchesterScraperService : ICouncilScraperService
         int year,
         CancellationToken cancellationToken)
     {
-        // Create temp directory
         var tempDir = Path.Combine(Path.GetTempPath(), "council-spending");
         Directory.CreateDirectory(tempDir);
 
-        // Create filename
         var filename = $"manchester-{month}-{year}.xlsx";
         var localPath = Path.Combine(tempDir, filename);
 
@@ -156,8 +154,6 @@ public class ManchesterScraperService : ICouncilScraperService
         var request = new HttpRequestMessage(HttpMethod.Get, url);
         request.Headers.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
 
-
-        // Download the file
         var response = await _httpClient.SendAsync(request, cancellationToken);
         response.EnsureSuccessStatusCode();
 

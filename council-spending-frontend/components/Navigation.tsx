@@ -10,7 +10,7 @@ export default function Navigation() {
     <nav className="bg-brand-gray-900 border-b border-brand-gray-800">
       <div className="max-w-7xl mx-auto px-4 py-4">
         <div className="flex items-center justify-between">
-          <Link href="/" className="text-xl font-bold text-white hover:text-brand-blue-400 transition-colors">
+          <Link href="/" className="text-2xl font-black text-white hover:text-brand-blue-400 transition-colors">
             Council Listener
           </Link>
           

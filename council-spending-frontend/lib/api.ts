@@ -1,7 +1,6 @@
 import { Council, Transaction, Vendor, MonthlySpending } from '@/types';
 
-const API_BASE = 'https://api.councillistener.uk/api';
-
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_LOCAL ?? process.env.NEXT_PUBLIC_API_BASE_PROD;
 export async function getCouncils(): Promise<Council[]> {
   const response = await fetch(`${API_BASE}/councils`, {
     cache: 'no-store'
@@ -17,35 +16,56 @@ export async function getCouncilBySlug(slug: string): Promise<Council> {
 }
 
 export async function getCouncilTransactions(
-  slug: string, 
-  page: number = 1, 
-  pageSize: number = 50
+  slug: string,
+  filters: {
+    page?: number;
+    pageSize?: number;
+    startDate?: string;
+    endDate?: string;
+    minAmount?: number;
+    maxAmount?: number;
+    vendorSearch?: string;
+    category?: string;
+    sortBy?: string;
+    sortOrder?: string;
+  }
 ): Promise<{
   transactions: Transaction[];
   totalCount: number;
   totalPages: number;
   currentPage: number;
-  startDate?: string;
-  endDate?: string;
+  coverageStartDate?: string;
+  coverageEndDate?: string;
 }> {
-  const response = await fetch(
-    `${API_BASE}/transactions?council=${slug}&page=${page}&pageSize=${pageSize}`
-  );
-  console.log('Fetching transactions from:', `${API_BASE}/transactions?council=${slug}&page=${page}&pageSize=${pageSize}`);
-  console.log('Response status:', response.status);
+  const params = new URLSearchParams({
+    council: slug,
+    page: (filters.page || 1).toString(),
+    pageSize: (filters.pageSize || 50).toString(),
+  });
 
+  if (filters.startDate) params.append('startDate', filters.startDate);
+  if (filters.endDate) params.append('endDate', filters.endDate);
+  if (filters.minAmount) params.append('minAmount', filters.minAmount.toString());
+  if (filters.maxAmount) params.append('maxAmount', filters.maxAmount.toString());
+  if (filters.vendorSearch) params.append('vendorSearch', filters.vendorSearch);
+  if (filters.category) params.append('category', filters.category);
+  if (filters.sortBy) params.append('sortBy', filters.sortBy);
+  if (filters.sortOrder) params.append('sortOrder', filters.sortOrder);
+
+  const response = await fetch(`${API_BASE}/transactions?${params.toString()}`);
   if (!response.ok) throw new Error('Failed to fetch transactions');
+  
   const data = await response.json();
   return {
     transactions: data.transactions,
-    totalCount: data.count,
+    totalCount: data.totalCount,
     totalPages: data.totalPages,
     currentPage: data.page,
-    startDate: data.startDate,
-    endDate: data.endDate
+    coverageStartDate: data.coverageStartDate,
+    coverageEndDate: data.coverageEndDate,
   };
-
 }
+
 
 export async function getCouncilTopVendors(slug: string): Promise<Vendor[]> {
   const response = await fetch(`${API_BASE}/councils/${slug}/vendors/top`);

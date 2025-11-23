@@ -74,4 +74,24 @@ public class CouncilSchema : Entity
             isCategoryField,
             isPurposeField);
     }
+
+
+        public void Update(
+        string displayName,
+        string columnType,
+        bool isVendorField,
+        bool isAmountField,
+        bool isDateField,
+        bool isCategoryField,
+        bool isPurposeField)
+    {
+        DisplayName = displayName;
+        ColumnType = columnType;
+        IsVendorField = isVendorField;
+        IsAmountField = isAmountField;
+        IsDateField = isDateField;
+        IsCategoryField = isCategoryField;
+        IsPurposeField = isPurposeField;
+        UpdatedAt = DateTime.UtcNow;
+    }
 }

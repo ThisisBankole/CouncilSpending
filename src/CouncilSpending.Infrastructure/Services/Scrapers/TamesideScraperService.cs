@@ -40,26 +40,29 @@ public class TamesideScraperService : ICouncilScraperService
                 throw new InvalidOperationException($"Invalid month: {month}");
             }
 
-            _logger.LogInformation("Scraping Tameside for quarter {Quarter} {Year}", quarter, year);
+            
+            var financialYear = quarter == "Q4" ? year - 1 : year;
+
+            _logger.LogInformation("Scraping Tameside for quarter {Quarter} {FinancialYear}-{NextYear} (month: {Month} {Year})", 
+                quarter, financialYear, financialYear + 1, month, year);
 
             _logger.LogInformation("Checking main page for quarter {Quarter}", quarter);
             var downloadUrl = await FindQuarterOnMainPage(quarter, cancellationToken);
 
-    
             if (downloadUrl == null)
             {
                 _logger.LogInformation("Quarter {Quarter} not on main page, checking archive", quarter);
-                downloadUrl = await FindArchiveQuarterLink(quarter, year, cancellationToken);
+                downloadUrl = await FindArchiveQuarterLink(quarter, financialYear, cancellationToken);
             }
 
             if (downloadUrl == null)
             {
-                throw new InvalidOperationException($"Could not find download link for quarter {quarter} {year}");
+                throw new InvalidOperationException($"Could not find download link for quarter {quarter} FY {financialYear}-{financialYear + 1}");
             }
 
             _logger.LogInformation("Found download URL: {Url}", downloadUrl);
 
-            var localFilePath = await DownloadFileAsync(downloadUrl, quarter, year, cancellationToken);
+            var localFilePath = await DownloadFileAsync(downloadUrl, quarter, financialYear, cancellationToken);
 
             return localFilePath;
         }
@@ -191,34 +194,24 @@ public class TamesideScraperService : ICouncilScraperService
         var links = doc.DocumentNode.SelectNodes("//a[@href]");
         if (links == null) return null;
 
-        var fyShort = $"{year.ToString().Substring(2)}-{(year + 1).ToString().Substring(2)}";
-        var fyLong = $"{year}-{year + 1}";
+        
+        var quarterNumber = quarter.Replace("Q", ""); // "1", "2", "3", "4"
+        var searchPattern = $"Qtr {quarterNumber} - {year} - {year + 1}";
 
-        _logger.LogInformation("Looking for quarter {Quarter} with year patterns: {FyShort} or {FyLong}", 
-            quarter, fyShort, fyLong);
+        _logger.LogInformation("Looking for pattern: {Pattern}", searchPattern);
 
         foreach (var link in links)
         {
             var href = link.GetAttributeValue("href", "");
-            var text = link.InnerText;
+            var text = link.InnerText.Trim();
 
             if (href.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
             {
-                var hrefLower = href.ToLower();
-                var textLower = text.ToLower();
-                
-                bool hasQuarter = hrefLower.Contains(quarter.ToLower()) || textLower.Contains(quarter.ToLower());
-                bool hasYear = hrefLower.Contains(fyShort.ToLower()) || 
-                            hrefLower.Contains(fyLong.ToLower()) ||
-                            textLower.Contains(fyShort) || 
-                            textLower.Contains(fyLong);
-                
-                
-                bool isUploadFile = hrefLower.Contains("upload");
-
-                if (hasQuarter && hasYear && isUploadFile)
+               
+                if (text.Contains(searchPattern, StringComparison.OrdinalIgnoreCase) ||
+                    href.Contains(searchPattern.Replace(" ", ""), StringComparison.OrdinalIgnoreCase))
                 {
-                    _logger.LogInformation("Found matching upload file: {Text} -> {Href}", text, href);
+                    _logger.LogInformation("Found matching file: {Text} -> {Href}", text, href);
                     
                     if (href.StartsWith("http"))
                     {
@@ -232,9 +225,10 @@ public class TamesideScraperService : ICouncilScraperService
             }
         }
 
-        _logger.LogWarning("No matching upload file found for {Quarter} {Year}", quarter, year);
+        _logger.LogWarning("No matching file found for {Pattern}", searchPattern);
         return null;
     }
+
     private async Task<string> DownloadFileAsync(
         string url,
         string quarter,

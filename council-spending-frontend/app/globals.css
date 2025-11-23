@@ -42,6 +42,15 @@
   font-style: normal;
 }
 
+@font-face {
+  font-family: 'Google Sans Flex';
+  src: url('/fonts/Google_Sans_Flex/GoogleSansFlex-VariableFont_GRAD,ROND,opsz,slnt,wdth,wght.ttf') format('truetype');
+  font-weight: 100 1000;
+  font-stretch: 75% 125%;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --background: #0a0a0a;
   --foreground: #ededed;
@@ -50,9 +59,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: 'Zenbones Brainy', system-ui, sans-serif;
-  --font-mono: 'Zenbones Mono', monospace;
-  --font-slab: 'Zenbones Slab', serif;
+  --font-sans: 'Google Sans Flex','Zenbones Brainy', system-ui, sans-serif;
+  --font-mono: 'Google Sans Flex', 'Zenbones Mono', monospace;
+  --font-slab: 'Google Sans Flex','Zenbones Slab', serif;
   
   /* Brand Colors */
   --color-brand-black: #0a0a0a;
@@ -71,4 +80,5 @@
 body {
   background: var(--background);
   color: var(--foreground);
+  font-family: 'Google Sans Flex', system-ui, sans-serif;
 }

@@ -16,11 +16,66 @@ public class SpendingDbContext : DbContext
     public DbSet<CouncilSchema> CouncilSchemas => Set<CouncilSchema>();
     public DbSet<Transaction> Transactions => Set<Transaction>();
     public DbSet<ScrapedFile> ScrapedFiles => Set<ScrapedFile>();
+    public DbSet<ScrapeJob> ScrapeJobs => Set<ScrapeJob>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
         
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(SpendingDbContext).Assembly);
+
+        modelBuilder.Entity<ScrapeJob>(entity =>
+        {
+            entity.ToTable("scrape_jobs");
+            entity.HasKey(e => e.Id);
+
+            entity.Property(e => e.Id)
+                .HasColumnName("id");
+
+            entity.Property(e => e.CouncilId)
+                .HasColumnName("council_id");
+
+            entity.Property(e => e.Month)   
+                .HasMaxLength(20)
+                .HasColumnName("month")
+                .IsRequired();  
+
+            entity.Property(e => e.Year)
+                .HasColumnName("year")
+                .IsRequired();
+            
+            entity.Property(e => e.Status)
+                .HasMaxLength(20)
+                .HasColumnName("status")
+                .IsRequired();
+            
+            entity.Property(e => e.TriggeredBy)
+                .HasMaxLength(100)
+                .HasColumnName("triggered_by")
+                .IsRequired();
+
+            entity.Property(e => e.StartedAt)
+                .HasColumnName("started_at");
+
+            entity.Property(e => e.CompletedAt)
+                .HasColumnName("completed_at");
+
+            entity.Property(e => e.ErrorMessage)
+                .HasColumnName("error_message");
+
+            entity.Property(e => e.FileId)
+                .HasColumnName("file_id");
+
+            entity.Property(e => e.CreatedAt)
+                .HasColumnName("created_at");
+            
+            entity.HasOne(e => e.Council)
+                .WithMany()
+                .HasForeignKey(e => e.CouncilId);
+            
+            entity.HasOne(e => e.File)
+                .WithMany()
+                .HasForeignKey(e => e.FileId);
+        });
     }
 }

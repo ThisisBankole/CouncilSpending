@@ -88,9 +88,8 @@ public class ProcessScrapedFileCommandHandler
             // STEP 4: Get column mappings from schema
             var vendorField = council.GetVendorField();
             var amountField = council.GetAmountField();
-            var dateField = council.GetDateField();
-            var categoryField = council.GetCategoryField();
-
+            var dateFields = council.Schemas.Where(s => s.IsDateField).ToList();
+            //var categoryField = council.GetCategoryField();
             var purposeField = council.GetPurposeField();
 
             DateTime? targetMonthStart = null;
@@ -108,7 +107,7 @@ public class ProcessScrapedFileCommandHandler
             }
 
 
-            if (vendorField == null || amountField == null || dateField == null)
+            if (vendorField == null || amountField == null || !dateFields.Any())
             {
                 return new ProcessScrapedFileResult
                 {
@@ -178,10 +177,52 @@ public class ProcessScrapedFileCommandHandler
                             string.Join(", ", row.Keys));
                     }
                     var amount = ParseAmount(amountString);
-                    var dateString = row.GetValueOrDefault(dateField.ColumnName, string.Empty);
-                    var category = categoryField != null
-                        ? row.GetValueOrDefault(categoryField.ColumnName, string.Empty)
-                        : null;
+                    
+                    DateTime? transactionDate = null;
+                    foreach (var dateField in dateFields)
+                    {
+                        var dateString = row.GetValueOrDefault(dateField.ColumnName, string.Empty);
+                        
+                        if (!string.IsNullOrWhiteSpace(dateString))
+                        {
+                            transactionDate = ParseDate(dateString);
+                            
+                            if (transactionDate.HasValue)
+                            {
+                                _logger.LogDebug("Successfully parsed date from column '{Column}': {Date}", 
+                                    dateField.ColumnName, transactionDate.Value);
+                                break; // Found valid date, stop trying
+                            }
+                            else
+                            {
+                                _logger.LogDebug("Failed to parse date from column '{Column}', trying next date field. Value: {Value}", 
+                                    dateField.ColumnName, dateString);
+                            }
+                        }
+                    }
+
+                    if (!transactionDate.HasValue)
+                    {
+                        _logger.LogWarning("Failed to parse date from any date field, skipping row");
+                        skippedCount++;
+                        continue;
+                    }
+
+
+
+                    string? category = null;
+                    var categoryFields = council.Schemas.Where(s => s.IsCategoryField).ToList();
+                    foreach (var catField in categoryFields)
+                    {
+                        var catValue = row.GetValueOrDefault(catField.ColumnName, string.Empty);
+                        if (!string.IsNullOrWhiteSpace(catValue))
+                        {
+                            category = catValue;
+                            _logger.LogDebug("Using category from column '{Column}': {Category}", 
+                                catField.ColumnName, category);
+                            break; 
+                        }
+                    }
 
                     var purpose = purposeField != null
                         ? row.GetValueOrDefault(purposeField.ColumnName, string.Empty)
@@ -211,18 +252,12 @@ public class ProcessScrapedFileCommandHandler
                             "Negative amount detected (refund/credit): Vendor={Vendor}, Amount={Amount}, Date={Date}", 
                             vendorName, 
                             amount, 
-                            dateString);
+                            transactionDate.Value);
                     }
 
-                    // Parse date
-                    var transactionDate = ParseDate(dateString);
+                    
 
-                    if (!transactionDate.HasValue)
-                    {
-                        _logger.LogWarning("Failed to parse date, skipping row: {Date}", dateString);
-                        skippedCount++;
-                        continue;
-                    }
+                    
 
                     if (council.TemporalPattern == TemporalPattern.RollingCumulative)
                     {
@@ -373,7 +408,7 @@ public class ProcessScrapedFileCommandHandler
             .Replace(",", "")
             .Trim();
 
-        // Handle accounting format: (123.45) = -123.45
+
         bool isNegative = false;
         if (cleaned.StartsWith("(") && cleaned.EndsWith(")"))
         {
@@ -404,6 +439,30 @@ public class ProcessScrapedFileCommandHandler
         var trimmed = dateString.Trim();
         
         _logger.LogInformation("Attempting to parse date: '{DateString}'", trimmed);
+
+        
+        if (double.TryParse(trimmed, out double excelSerial))
+        {
+            if (excelSerial > 1 && excelSerial < 2958466) 
+            {
+                try
+                {
+                    
+                    var excelEpoch = new DateTime(1899, 12, 30);
+                    var parsedDate = excelEpoch.AddDays(excelSerial);
+                    
+                    _logger.LogInformation("Parsed Excel serial number {Serial} -> {Date}", 
+                        excelSerial, parsedDate);
+                    
+                    return DateTime.SpecifyKind(parsedDate, DateTimeKind.Utc);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to convert Excel serial: {Serial}", excelSerial);
+                }
+            }
+        }
+
 
         var ukFormats = new[]
         {

@@ -3,6 +3,7 @@ using CouncilSpending.Application.Commands.ProcessScrapedFile;
 using CouncilSpending.Infrastructure;
 using CouncilSpending.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using CouncilSpending.Api.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,16 +26,21 @@ builder.Services.AddMediatR(cfg =>
 
 builder.Services.AddCors(options =>
 {
-    options.AddDefaultPolicy(policy =>
+    options.AddPolicy("AllowFrontend", policy =>
     {
-        policy.AllowAnyOrigin()
-              .AllowAnyMethod()
-              .AllowAnyHeader();
+        policy.WithOrigins(
+            "http://localhost:3000",
+            "https://councillistener.uk",
+            "https://westeros.councillistener.uk"  
+        )
+        .AllowAnyMethod()
+        .AllowAnyHeader()
+        .AllowCredentials();
     });
 });
 
 
-
+builder.Services.AddClerkAuthentication(builder.Configuration);
 
 var app = builder.Build();
 
@@ -73,7 +79,9 @@ app.UseSwaggerUI();
 app.UseCors();
 
 app.UseHttpsRedirection();
+app.UseAuthentication();
 app.UseAuthorization();
+
 app.MapControllers();
 
 app.Run("http://0.0.0.0:80");

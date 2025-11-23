@@ -11,7 +11,11 @@ public class WiganScraperService : ICouncilScraperService
     private readonly ILogger<WiganScraperService> _logger;
     private readonly HttpClient _httpClient;
     private readonly IFileParserService _fileParser;
-    private const string BaseUrlTemplate = "https://www.wigan.gov.uk/Docs/PDF/Council/Data-Protection-FOI/Open-Data/Open-Data-{0}/Open-Data-M{1:D2}-{2}-{3}-Creditor-Payments.csv";
+    private const string BaseUrlTemplate = "https://www.wigan.gov.uk/Docs/PDF/Council/Data-Protection-FOI/Open-Data/Open-Data-{0}/Open-Data-M{1:D2}-{2}-{3}-Creditor-Payments-CSV.csv";
+    private const string Alternate1UrlTemplate = "https://www.wigan.gov.uk/Docs/PDF/Council/Data-Protection-FOI/Open-Data/Open-Data-{0}/Open-Data-M{1:D2}-{2}-{3}-Creditor-Payments.csv";
+    private const string Alternate2UrlTemplate = "https://www.wigan.gov.uk/Docs/PDF/Council/Data-Protection-FOI/Open-Data/Open-Data-{0}/{1}-{2}-Creditor-Payments-CSV.csv"; // For 2023-24 style
+    private const string Alternate3UrlTemplate = "https://www.wigan.gov.uk/Docs/PDF/Council/Data-Protection-FOI/Open-Data/Open-Data-{0}/Open-Data-{1}-{2}-Creditor-Payments.csv"; // For 2022-23 style
+    private const string Alternate4UrlTemplate = "https://www.wigan.gov.uk/Docs/PDF/Council/Data-Protection-FOI/Open-Data/Opendata{0}/Open-Data-Full-Year-{0}-Creditor-Payments.csv"; // For 2021-22 style
 
     public WiganScraperService(
         ILogger<WiganScraperService> logger,
@@ -28,32 +32,99 @@ public class WiganScraperService : ICouncilScraperService
         return councilSlug.Equals("wigan", StringComparison.OrdinalIgnoreCase);
     }
 
-    public async Task<string> ScrapeAsync(
-        string month,
-        int year,
-        CancellationToken cancellationToken = default)
+  public async Task<string> ScrapeAsync(
+    string month,
+    int year,
+    CancellationToken cancellationToken = default)
     {
         try
         {
             _logger.LogInformation("Starting Wigan scrape for {Month} {Year}", month, year);
 
+         
+            var requestedDate = ParseMonthYear(month, year);
+   
+            var (fyYear, monthNum) = GetFinancialYearMonth(requestedDate);
             
-            var latestMonthName = "Sept";
-            var latestMonthNum = 6;  
-            var latestFyString = "2025-26";
-            var latestYear = 2025;
+         
+            var currentDate = DateTime.Now;
+            var (currentFyYear, currentMonthNum) = GetFinancialYearMonth(currentDate);
+            
+            int latestMonthNum;
+            int latestYear;
+            string latestMonthName;
+            
+            if (fyYear == currentFyYear)
+            {
+            
+                latestMonthNum = currentMonthNum;
+                latestYear = currentDate.Month >= 4 ? currentDate.Year : currentDate.Year - 1;
+                latestMonthName = GetAbbreviatedMonth(currentDate.Month);
+            }
+            else
+            {
+         
+                latestMonthNum = 12;
+                latestYear = fyYear + 1; 
+                latestMonthName = "Mar";
+            }
+            
+            var fyString = $"{fyYear}-{(fyYear + 1).ToString().Substring(2)}";
+            var fyStringAlt = $"{fyYear}";
+            var fyStringNoHyphen = $"{fyYear}{(fyYear + 1).ToString().Substring(2)}"; 
+            
+         
+            var urlsToTry = new List<string>
+            {
+                
+                string.Format(BaseUrlTemplate, fyString, latestMonthNum, latestMonthName, latestYear),
+                string.Format(Alternate1UrlTemplate, fyString, latestMonthNum, latestMonthName, latestYear),
+                
+              
+                string.Format(Alternate2UrlTemplate, fyStringAlt, latestMonthName, latestYear),
+                
+           
+                string.Format(Alternate3UrlTemplate, fyString, latestMonthName, latestYear),
+                
+             
+                string.Format(Alternate4UrlTemplate, fyString)
+            };
 
-            var url = string.Format(BaseUrlTemplate, latestFyString, latestMonthNum, latestMonthName, latestYear);
+            _logger.LogInformation("Wigan: Requesting {Month} {Year}, will try {Count} URL patterns for FY {FY}", 
+                month, year, urlsToTry.Count, fyString);
 
-            _logger.LogInformation("Wigan: Requesting {Month} {Year}, but downloading latest file M{MonthNum} ({MonthName}): {Url}", 
-                month, year, latestMonthNum, latestMonthName, url);
+            string? fullCsvPath = null;
+            HttpRequestException? lastException = null;
 
-            var fullCsvPath = await DownloadFileAsync(url, month, year, cancellationToken);
+         
+            foreach (var url in urlsToTry)
+            {
+                try
+                {
+                    _logger.LogInformation("Trying URL: {Url}", url);
+                    fullCsvPath = await DownloadFileAsync(url, month, year, cancellationToken);
+                    _logger.LogInformation("Successfully downloaded from: {Url}", url);
+                    break; 
+                }
+                catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+                {
+                    _logger.LogDebug("URL not found (404): {Url}", url);
+                    lastException = ex;
+                    continue;
+                }
+            }
 
-            // Split CSV by month and return the requested month's file
+            if (fullCsvPath == null)
+            {
+                throw new InvalidOperationException(
+                    $"Could not find Wigan data file for {month} {year} (FY {fyString}). Tried {urlsToTry.Count} URL patterns.",
+                    lastException);
+            }
+
+         
             var monthlyCsvPath = await SplitCsvByMonth(fullCsvPath, month, year, cancellationToken);
 
-            // Delete the full CSV
+          
             File.Delete(fullCsvPath);
             _logger.LogInformation("Deleted full CSV file: {Path}", fullCsvPath);
 
@@ -70,37 +141,57 @@ public class WiganScraperService : ICouncilScraperService
     {
         _logger.LogInformation("Splitting CSV by month: {Path}", fullCsvPath);
 
-        // Parse the full CSV
         var allRows = await _fileParser.ParseFileAsync(fullCsvPath, cancellationToken);
+        
+        _logger.LogInformation("Total rows parsed from full CSV: {Count}", allRows.Count);
 
-        // Group transactions by month
+
         var transactionsByMonth = new Dictionary<string, List<Dictionary<string, string>>>();
+        var ukCulture = new System.Globalization.CultureInfo("en-GB");
 
         foreach (var row in allRows)
         {
             var dateStr = row.GetValueOrDefault("Date", "");
-            if (DateTime.TryParse(dateStr, out var date))
+            
+            if (string.IsNullOrWhiteSpace(dateStr))
+            {
+                _logger.LogWarning("Row has empty Date column, skipping");
+                continue;
+            }
+            
+            if (DateTime.TryParse(dateStr, ukCulture, System.Globalization.DateTimeStyles.None, out var date))
             {
                 var monthKey = date.ToString("yyyy-MM");
                 
                 if (!transactionsByMonth.ContainsKey(monthKey))
                 {
                     transactionsByMonth[monthKey] = new List<Dictionary<string, string>>();
+                    _logger.LogInformation("Found new month: {MonthKey}", monthKey);
                 }
                 
                 transactionsByMonth[monthKey].Add(row);
             }
+            else
+            {
+                _logger.LogWarning("Failed to parse date: '{DateStr}'", dateStr);
+            }
         }
 
-        _logger.LogInformation("Found {MonthCount} months in CSV", transactionsByMonth.Count);
+        _logger.LogInformation("Found {MonthCount} months in CSV: {Months}", 
+            transactionsByMonth.Count, 
+            string.Join(", ", transactionsByMonth.Keys.OrderBy(k => k)));
+        
+        foreach (var kvp in transactionsByMonth)
+        {
+            _logger.LogInformation("Month {Month}: {Count} transactions", kvp.Key, kvp.Value.Count);
+        }
 
-        // Create CSV for the requested month
         var targetDate = ParseMonthYear(requestedMonth, requestedYear);
         var targetMonthKey = targetDate.ToString("yyyy-MM");
 
         if (!transactionsByMonth.ContainsKey(targetMonthKey))
         {
-            throw new InvalidOperationException($"No transactions found for {requestedMonth} {requestedYear}");
+            throw new InvalidOperationException($"No transactions found for {requestedMonth} {requestedYear}. Available months: {string.Join(", ", transactionsByMonth.Keys)}");
         }
 
         var monthlyRows = transactionsByMonth[targetMonthKey];

@@ -11,6 +11,8 @@ using CouncilSpending.Infrastructure.Persistence.Repositories;
 using CouncilSpending.Infrastructure.Services.Scrapers;
 using Serilog;
 using Serilog.Events;
+using CouncilSpending.Infrastructure.Repositories;
+
 
 namespace CouncilSpending.Infrastructure;
 
@@ -35,11 +37,13 @@ public static class DependencyInjection
         services.AddScoped<IDeduplicationService, DeduplicationService>();
         services.AddScoped<ITemporalCoverageService, TemporalCoverageService>();
 
+
         services.AddHttpClient();
 
         // Infrastructure Services
         services.AddScoped<IFileParserService, FileParserService>();
         services.AddScoped<IBlobStorageService, BlobStorageService>();
+        services.AddScoped<IScrapeJobRepository, ScrapeJobRepository>();
         services.AddScoped<ICouncilScraperService, SalfordScraperService>();
         services.AddScoped<ICouncilScraperService, BoltonScraperService>();
         services.AddScoped<ICouncilScraperService, BuryScraperService>();

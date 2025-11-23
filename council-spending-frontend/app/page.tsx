@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Search, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { useState, useEffect} from 'react';
+import { Search, ChevronLeft, ChevronRight, X, SlidersHorizontal } from 'lucide-react';
 import { getCouncilTransactions, getTransactionDetails } from '@/lib/api';
 import { Transaction } from '@/types';
 import Navigation from '@/components/Navigation';
@@ -19,17 +19,56 @@ const COUNCILS = [
   { id: 20, slug: 'stockport', displayName: 'Stockport' },
 ];
 
+
+function debounce<T extends (...args: string[] | number[] | unknown[]) => void>(
+  func: T,
+  wait: number
+): (...args: Parameters<T>) => void {
+  let timeout: NodeJS.Timeout;
+  return (...args: Parameters<T>) => {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => func(...args), wait);
+  };
+}
+
 export default function TransactionsPage() {
   const [selectedCouncil, setSelectedCouncil] = useState<string>('manchester');
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
-  const [startDate, setStartDate] = useState<string>('');
-  const [endDate, setEndDate] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const [coverageStartDate, setCoverageStartDate] = useState<string>('');
+  const [coverageEndDate, setCoverageEndDate] = useState<string>('');
+  
+  // Filter state
+  const [appliedFilters, setAppliedFilters] = useState({
+    vendorSearch: '',
+    startDate: '',
+    endDate: '',
+    minAmount: undefined as number | undefined,
+    maxAmount: undefined as number | undefined,
+    category: '',
+    sortBy: 'date',
+    sortOrder: 'desc',
+  });
+
+  const [draftFilters, setDraftFilters] = useState({
+    vendorSearch: '',
+    startDate: '',
+    endDate: '',
+    minAmount: undefined as number | undefined,
+    maxAmount: undefined as number | undefined,
+    category: '',
+    sortBy: 'date',
+    sortOrder: 'desc',
+  });
+
+  // Show/hide filters panel
+  const [showFilters, setShowFilters] = useState(false);
+  
   
   const [selectedTransaction, setSelectedTransaction] = useState<{
     councilName: string;
@@ -39,34 +78,86 @@ export default function TransactionsPage() {
   
   const pageSize = 50;
 
-  useEffect(() => {
+  // Fetch transactions function
+  const fetchTransactions = async () => {
     if (!selectedCouncil) return;
+    
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await getCouncilTransactions(selectedCouncil, {
+        page: currentPage,
+        pageSize,
+        ...appliedFilters,
+      });
+      
+      setTransactions(data.transactions);
+      setTotalPages(data.totalPages);
+      setTotalCount(data.totalCount);
+
+      if (data.coverageStartDate) setCoverageStartDate(data.coverageStartDate);
+      if (data.coverageEndDate) setCoverageEndDate(data.coverageEndDate);
+      
+    } catch (err) {
+      console.error('Error fetching transactions:', err);
+      setError(err instanceof Error ? err.message : 'Failed to load transactions');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  
+
+  useEffect(() => {
     setCurrentPage(1);
+    const defaultFilters = {
+      vendorSearch: '',
+      startDate: '',
+      endDate: '',
+      minAmount: undefined,
+      maxAmount: undefined,
+      category: '',
+      sortBy: 'date',
+      sortOrder: 'desc',
+    };
+    setAppliedFilters(defaultFilters);
+    setDraftFilters(defaultFilters);
   }, [selectedCouncil]);
 
-  useEffect(() => {
-    if (!selectedCouncil) return;
-
-    async function fetchTransactions() {
-      setLoading(true);
-      setError(null);
-      try {
-        const data = await getCouncilTransactions(selectedCouncil, currentPage, pageSize);
-        setTransactions(data.transactions);
-        setTotalPages(data.totalPages);
-        setTotalCount(data.totalCount);
-        setStartDate(data.startDate || '');
-        setEndDate(data.endDate || '');
-      } catch (err) {
-        console.error('Error fetching transactions:', err);
-        setError(err instanceof Error ? err.message : 'Failed to load transactions');
-      } finally {
-        setLoading(false);
-      }
-    }
-
+  // Fetch when page changes or filters change (non-debounced filters)
+    useEffect(() => {
     fetchTransactions();
-  }, [selectedCouncil, currentPage]);
+  }, [selectedCouncil, currentPage, appliedFilters]);
+
+ const updateDraftFilter = (key: string, value: string | number | undefined) => {
+    setDraftFilters(prev => ({ ...prev, [key]: value }));
+  };
+
+
+
+  const applyFilters = () => {
+    setCurrentPage(1);
+    setAppliedFilters({ ...draftFilters });
+    setShowFilters(false); 
+  };
+
+
+  const clearFilters = () => {
+    const defaultFilters = {
+      vendorSearch: '',
+      startDate: '',
+      endDate: '',
+      minAmount: undefined,
+      maxAmount: undefined,
+      category: '',
+      sortBy: 'date',
+      sortOrder: 'desc',
+    };
+    setDraftFilters(defaultFilters);
+    setCurrentPage(1);
+    setAppliedFilters(defaultFilters);
+  };
+
 
   const handleRowClick = async (transactionId: number) => {
     setLoadingDetails(true);
@@ -83,14 +174,6 @@ export default function TransactionsPage() {
   const closeModal = () => {
     setSelectedTransaction(null);
   };
-
-  const filteredTransactions = searchTerm
-    ? transactions.filter((t) =>
-        t.vendor?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        t.category?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        t.purpose?.toLowerCase().includes(searchTerm.toLowerCase())
-      )
-    : transactions;
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-GB', {
@@ -110,15 +193,26 @@ export default function TransactionsPage() {
 
   const selectedCouncilName = COUNCILS.find(c => c.slug === selectedCouncil)?.displayName || '';
 
+
+
+  const hasFilterChanges = JSON.stringify(draftFilters) !== JSON.stringify(appliedFilters);
+
   return (
     <>
       <Navigation />
       <div className="min-h-screen bg-brand-gray-900 py-8 px-4">
         <div className="max-w-7xl mx-auto">
-          <div className="mb-8">
+          <div className="mb-8 flex items-center justify-between">
             <p className="text-brand-gray-400 font-slab text-sm">
               View and search spending data across local authorities
             </p>
+            <button
+              onClick={() => setShowFilters(!showFilters)}
+              className="flex items-center gap-2 px-4 py-2 bg-brand-gray-800 border border-brand-gray-700 text-gray-100 rounded-lg hover:bg-brand-gray-700 transition-colors"
+            >
+              <SlidersHorizontal className="w-5 h-5" />
+              {showFilters ? 'Hide' : 'Show'} Filters
+            </button>
           </div>
 
           <div className="bg-brand-gray-800 rounded-lg shadow-md p-6 mb-6">
@@ -131,7 +225,7 @@ export default function TransactionsPage() {
                   id="council"
                   value={selectedCouncil}
                   onChange={(e) => setSelectedCouncil(e.target.value)}
-                  className="w-full px-4 py-2 bg-brand-gray-700 border border-brand-gray-600 text-gray-100 rounded-lg focus:ring-2 focus:ring-brand-blue-500 placeholder:text-brand-gray-400"
+                  className="w-full px-4 py-2 bg-brand-gray-700 border border-brand-gray-600 text-gray-100 rounded-lg focus:ring-2 focus:ring-brand-blue-500 placeholder:text-brand-gray-400 font-normal"
                 >
                   {COUNCILS.map((council) => (
                     <option key={council.id} value={council.slug}>
@@ -143,16 +237,16 @@ export default function TransactionsPage() {
 
               <div>
                 <label htmlFor="search" className="block text-sm font-medium text-brand-gray-300 mb-2">
-                  Search
+                  Search Vendor
                 </label>
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-gray-400 w-5 h-5" />
                   <input
                     id="search"
                     type="text"
-                    placeholder="Search vendor, category, or purpose..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
+                    placeholder="Search vendor name..."
+                    value={draftFilters.vendorSearch}
+                    onChange={(e) => updateDraftFilter('vendorSearch', e.target.value)}
                     className="w-full pl-10 pr-4 py-2 bg-brand-gray-700 border border-brand-gray-600 text-gray-100 rounded-lg focus:ring-2 focus:ring-brand-blue-500 placeholder:text-brand-gray-400"
                   />
                 </div>
@@ -160,16 +254,136 @@ export default function TransactionsPage() {
             </div>
           </div>
 
+          {/* Advanced Filters Panel */}
+          {showFilters && (
+              <div className="bg-brand-gray-800 rounded-lg shadow-md p-4 md:p-6 mb-6 border border-brand-gray-700 space-y-4">
+              <div className="flex items-center justify-between mb-4">
+                 <h2 className="text-base md:text-lg font-semibold text-gray-100">Filters</h2>
+                <button
+                  onClick={clearFilters}
+                  className="text-xs md:text-sm text-brand-blue-400 hover:text-brand-blue-300 transition-colors"
+                >
+                  Clear All
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
+                {/* Start Date */}
+                <div>
+                  <label className="block text-xs md:text-sm font-medium text-brand-gray-300 mb-2">
+                    Start Date
+                  </label>
+                  <input
+                    aria-label='start date'
+                    type="date"
+                    value={draftFilters.startDate}
+                    onChange={(e) => updateDraftFilter('startDate', e.target.value)}
+                    className="w-full px-3 md:px-4 py-2.5 md:py-2 text-sm md:text-base bg-brand-gray-700 border border-brand-gray-600 text-gray-100 rounded-lg focus:ring-2 focus:ring-brand-blue-500"
+                  />
+                </div>
+
+                {/* End Date */}
+                <div>
+                  <label className="block text-xs md:text-sm font-medium text-brand-gray-300 mb-2">
+                    End Date
+                  </label>
+                  <input
+                    aria-label='end date'
+                    type="date"
+                    value={draftFilters.endDate}
+                    onChange={(e) => updateDraftFilter('endDate', e.target.value)}
+                    className="w-full px-3 md:px-4 py-2.5 md:py-2 text-sm md:text-base bg-brand-gray-700 border border-brand-gray-600 text-gray-100 rounded-lg focus:ring-2 focus:ring-brand-blue-500"
+                  />
+                </div>
+
+                {/* Min Amount */}
+                <div>
+                  <label className="block text-xs md:text-sm font-medium text-brand-gray-300 mb-2">
+         
+                    Min Amount (£)
+                  </label>
+                  <input
+                    type="number"
+                    value={draftFilters.minAmount || ''}
+                    onChange={(e) => updateDraftFilter('minAmount', e.target.value ? parseFloat(e.target.value) : undefined)}
+                    placeholder="0"
+                    className="w-full px-3 md:px-4 py-2.5 md:py-2 text-sm md:text-base bg-brand-gray-700 border border-brand-gray-600 text-gray-100 rounded-lg focus:ring-2 focus:ring-brand-blue-500"
+        />
+                </div>
+
+                {/* Max Amount */}
+                <div>
+                  <label className="block text-xs md:text-sm font-medium text-brand-gray-300 mb-2">
+                    Max Amount (£)
+                  </label>
+                  <input
+                    type="number"
+                    value={draftFilters.maxAmount || ''}
+                    onChange={(e) => updateDraftFilter('maxAmount', e.target.value ? parseFloat(e.target.value) : undefined)}
+                    placeholder="No limit"
+                    className="w-full px-3 md:px-4 py-2.5 md:py-2 text-sm md:text-base bg-brand-gray-700 border border-brand-gray-600 text-gray-100 rounded-lg focus:ring-2 focus:ring-brand-blue-500"
+        />
+                </div>
+
+                {/* Sort By */}
+                <div>
+                  <label className="block text-xs md:text-sm font-medium text-brand-gray-300 mb-2">
+                    Sort By
+                  </label>
+                  <select
+                    aria-label="Sort By"
+                    value={`${draftFilters.sortBy}-${draftFilters.sortOrder}`}
+                    onChange={(e) => {
+                      const [sortBy, sortOrder] = e.target.value.split('-');
+                      setDraftFilters(prev => ({ ...prev, sortBy, sortOrder }));
+                      setCurrentPage(1);
+                    }}
+                    className="w-full px-3 md:px-4 py-2.5 md:py-2 text-sm md:text-base bg-brand-gray-700 border border-brand-gray-600 text-gray-100 rounded-lg focus:ring-2 focus:ring-brand-blue-500"
+                  >
+                    <option value="date-desc">Date (Newest First)</option>
+                    <option value="date-asc">Date (Oldest First)</option>
+                    <option value="amount-desc">Amount (Highest First)</option>
+                    <option value="amount-asc">Amount (Lowest First)</option>
+                    <option value="vendor-asc">Vendor (A-Z)</option>
+                    <option value="vendor-desc">Vendor (Z-A)</option>
+                  </select>
+                </div>
+              </div>
+                <div className="flex flex-col-reverse md:flex-row justify-end gap-2 md:gap-3 pt-4 border-t border-brand-gray-700">
+                  <button
+                    onClick={() => setShowFilters(false)}
+                    className="w-full md:w-auto px-4 py-3 md:py-2 text-sm md:text-base bg-brand-gray-700 border border-brand-gray-600 text-gray-100 rounded-lg hover:bg-brand-gray-600 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={applyFilters}
+                    disabled={!hasFilterChanges}
+                    className="w-full md:w-auto px-6 py-3 md:py-2 text-sm md:text-base bg-brand-blue-600 hover:bg-brand-blue-700 disabled:bg-brand-gray-700 disabled:cursor-not-allowed text-white rounded-lg transition-colors font-medium touch-manipulation"
+                  >
+                    Apply Filters
+                  </button>
+                </div>
+              </div>
+          )}
+
           <div className="mb-6">
-            <h2 className="text-l font-semibold text-gray-100 mb-1">
+            <h2 className="text-l font-bold text-gray-100 mb-1">
               {selectedCouncilName}
             </h2>
-            <div className="flex flex-col gap-1 text-brand-gray-400 font-slab text-xs">
-              <span>{totalCount.toLocaleString()} transactions</span>
-              {startDate && endDate && (
-                <span>
-                  {formatDate(startDate)} - {formatDate(endDate)}
-                </span>
+            <div className="flex flex-col gap-1 text-brand-gray-400 font-light text-xs">
+              <span>
+                Showing {transactions.length} of {totalCount.toLocaleString()} transactions
+              </span>
+            </div>
+              <div className="flex flex-col gap-1 text-brand-gray-400 font-light text-xs">
+                    {coverageStartDate && coverageEndDate && (
+                  <span className="flex items-center gap-2">
+                    <span className="text-brand-gray-500">Coverage:</span>
+                    <span className="font-medium text-brand-gray-300">
+                      {formatDate(coverageStartDate)} - {formatDate(coverageEndDate)}
+                    </span>
+                  </span>
               )}
             </div>
           </div>
@@ -183,7 +397,7 @@ export default function TransactionsPage() {
           {loading && (
             <div className="bg-brand-gray-800 rounded-lg shadow-md p-12 text-center">
               <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-brand-blue-500"></div>
-              <p className="mt-4 text-brand-gray-400">Loading transactions...</p>
+              <p className="mt-4 text-brand-gray-400 font-normal">Loading transactions...</p>
             </div>
           )}
 
@@ -212,14 +426,14 @@ export default function TransactionsPage() {
                     </tr>
                   </thead>
                   <tbody className="bg-brand-gray-800 divide-y divide-brand-gray-700">
-                    {filteredTransactions.length === 0 ? (
+                    {transactions.length === 0 ? (
                       <tr>
                         <td colSpan={5} className="px-6 py-12 text-center text-brand-gray-400">
-                          {searchTerm ? 'No transactions match your search' : 'No transactions found'}
+                          No transactions found. Try adjusting your filters.
                         </td>
                       </tr>
                     ) : (
-                      filteredTransactions.map((transaction) => (
+                      transactions.map((transaction) => (
                         <tr 
                           key={transaction.id} 
                           onClick={() => handleRowClick(transaction.id)}
@@ -249,12 +463,12 @@ export default function TransactionsPage() {
 
               {/* Mobile Cards */}
               <div className="md:hidden space-y-4">
-                {filteredTransactions.length === 0 ? (
+                {transactions.length === 0 ? (
                   <div className="bg-brand-gray-800 rounded-lg p-6 text-center text-brand-gray-400">
-                    {searchTerm ? 'No transactions match your search' : 'No transactions found'}
+                    No transactions found. Try adjusting your filters.
                   </div>
                 ) : (
-                  filteredTransactions.map((transaction) => (
+                  transactions.map((transaction) => (
                     <div
                       key={transaction.id}
                       onClick={() => handleRowClick(transaction.id)}

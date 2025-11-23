@@ -22,7 +22,12 @@ export default function CoveragePage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('https://api.councillistener.uk/api/councils/coverage')
+    const API_BASE = process.env.NEXT_PUBLIC_API_BASE ??
+    (process.env.NODE_ENV === 'development'
+      ? process.env.NEXT_PUBLIC_API_BASE_LOCAL
+      : process.env.NEXT_PUBLIC_API_BASE_PROD
+    ) ?? 'https://api.councillistener.uk/api';
+    fetch(`${API_BASE}/councils/coverage`)
       .then(res => res.json())
       .then(setData)
       .finally(() => setLoading(false));
@@ -46,7 +51,7 @@ export default function CoveragePage() {
   return (
     <>
       <Navigation />
-      <div className="min-h-screen bg-brand-black py-12 px-4">
+      <div className="min-h-screen bg-brand-gray-900 py-12 px-4">
         <div className="max-w-4xl mx-auto">
           
           <div className="mb-8">
