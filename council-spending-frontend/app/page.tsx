@@ -564,7 +564,7 @@ export default function TransactionsPage() {
                   <div key={key} className="border-b border-brand-gray-700 pb-2">
                     <dl>
                     <dt className="text-sm font-medium text-brand-gray-400">{key}</dt>
-                    <dd className="mt-1 text-sm text-gray-100">{value || '-'}</dd>
+                    <dd className="mt-1 text-sm text-gray-100 font-mono break-all">{value || '-'}</dd>
                     </dl>
                   </div>
                 ))}

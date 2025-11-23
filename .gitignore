@@ -94,5 +94,7 @@ appsettings.Local.json
 
 q.sql
 test.csv
+prod_schema.sql
+q-local.sql
 
 deploy.sh

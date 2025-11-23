@@ -196,10 +196,35 @@ public class TransactionsController : ControllerBase
 
         var council = await _councilRepository.GetByIdAsync(transaction.CouncilId);
 
+        // Parse JsonDocument to dictionary and clean up
+        var cleanedData = new Dictionary<string, string>();
+        
+        if (transaction.NativeData != null)
+        {
+            foreach (var property in transaction.NativeData.RootElement.EnumerateObject())
+            {
+                var key = property.Name;
+                var value = property.Value.GetString() ?? "";
+                
+                
+                if (key.Equals("Transaction Number", StringComparison.OrdinalIgnoreCase))
+                {
+                   
+                    value = value
+                        .Replace("£", "")
+                        .Replace(",", "")
+                        .Replace(".00", "")
+                        .Trim();
+                }
+                
+                cleanedData[key] = value;
+            }
+        }
+
         return Ok(new
         {
             CouncilName = council?.DisplayName ?? "Unknown",
-            NativeData = transaction.NativeData
+            NativeData = cleanedData
         });
     }
 }
