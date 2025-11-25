@@ -15,7 +15,7 @@ export default function Navigation() {
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <Link href="/" className="text-xl font-bold text-gray-100">
-            Council Spending
+            Council Listener
           </Link>
 
           {/* Desktop Navigation */}
