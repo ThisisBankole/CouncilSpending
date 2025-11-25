@@ -33,8 +33,24 @@ export default function CoveragePage() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <div className="p-8 bg-brand-black text-white">Loading...</div>;
-  if (!data) return <div className="p-8 bg-brand-black text-white">Failed to load coverage data</div>;
+  if (loading) return (
+    <>
+      <Navigation />
+      <div className="p-8 bg-brand-gray-900 text-white min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-teal-500"></div>
+          <p className="mt-4 text-brand-gray-400">Loading...</p>
+        </div>
+      </div>
+    </>
+  );
+  
+  if (!data) return (
+    <>
+      <Navigation />
+      <div className="p-8 bg-brand-gray-900 text-white">Failed to load coverage data</div>
+    </>
+  );
 
   const formatDate = (dateStr: string) => {
     const date = new Date(dateStr);
@@ -59,9 +75,9 @@ export default function CoveragePage() {
           </div>
 
           {/* Desktop Table */}
-          <div className="hidden md:block bg-brand-gray-900 rounded-lg shadow overflow-hidden border border-brand-gray-800">
-            <table className="min-w-full divide-y divide-brand-gray-800">
-              <thead className="bg-brand-gray-800">
+          <div className="hidden md:block bg-brand-gray-800 rounded-lg shadow-md overflow-hidden border border-brand-gray-700">
+            <table className="min-w-full divide-y divide-brand-gray-700">
+              <thead className="bg-brand-gray-900">
                 <tr className='font-slab'>
                   <th className="px-6 py-3 text-left text-xs font-medium text-brand-gray-400 uppercase tracking-wider">
                     Council
@@ -74,9 +90,9 @@ export default function CoveragePage() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="bg-brand-gray-900 divide-y divide-brand-gray-800">
+              <tbody className="bg-brand-gray-800 divide-y divide-brand-gray-700">
                 {data.councils.map((council, idx) => (
-                  <tr key={idx} className="hover:bg-brand-gray-800 transition-colors">
+                  <tr key={idx} className="hover:bg-brand-gray-700 hover:border-l-4 hover:border-teal-500 transition-colors">
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-white">
                       {formatCouncilName(council.council)}
                     </td>
@@ -95,20 +111,20 @@ export default function CoveragePage() {
           {/* Mobile Cards */}
           <div className="md:hidden space-y-3">
             {data.councils.map((council, idx) => (
-              <div key={idx} className="bg-brand-gray-900 rounded-lg p-4 border border-brand-gray-800">
+              <div key={idx} className="bg-brand-gray-800 rounded-lg p-4 border border-brand-gray-700 hover:border-teal-500 transition-colors">
                 <div className="text-sm font-medium text-white mb-2">
                   {formatCouncilName(council.council)}
                 </div>
                 <div className="flex justify-between text-xs text-brand-gray-400">
                   <span>{formatDate(council.from)}</span>
-                  <span>→</span>
+                  <span className="text-teal-400">→</span>
                   <span>{formatDate(council.to)}</span>
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="mt-8 bg-brand-gray-900 rounded-lg shadow p-6 border border-brand-gray-800">
+          <div className="mt-8 bg-brand-gray-800 rounded-lg shadow-md p-6 border border-brand-gray-700">
             <h2 className="text-xl font-bold text-white mb-4">About</h2>
             <p className="text-brand-gray-400 mb-2 text-sm font-mono">
               Council Listener tracks public spending across UK local councils.
@@ -117,7 +133,7 @@ export default function CoveragePage() {
               New councils are being added regularly. Check back soon for expanded coverage.
             </p>
             <p className="text-brand-gray-400 mb-3 text-sm">
-              Contact: banks@zendoworks.com
+              Contact: <a href="mailto:banks@zendoworks.com" className="text-teal-400 hover:text-teal-300 transition-colors">banks@zendoworks.com</a>
             </p>
           </div>
 

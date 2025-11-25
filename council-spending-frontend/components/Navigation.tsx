@@ -14,23 +14,23 @@ export default function Navigation() {
             Council Listener
           </Link>
           
-          <div className="flex gap-6">
+          <div className="flex space-x-4">
             <Link 
               href="/" 
-              className={`text-sm transition-colors ${
+              className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
                 pathname === '/' 
-                  ? 'text-brand-blue-500 font-semibold' 
-                  : 'text-brand-gray-400 hover:text-brand-blue-400'
+                  ? 'text-teal-400 font-semibold'
+                  : 'text-brand-gray-300 hover:text-teal-300'
               }`}
             >
-              Home
+              Transactions
             </Link>
             <Link 
               href="/coverage" 
-              className={`text-sm transition-colors ${
+              className={`px-3 py-2 rounded-md font-medium text-sm transition-colors ${
                 pathname === '/coverage' 
-                  ? 'text-brand-blue-500 font-semibold' 
-                  : 'text-brand-gray-400 hover:text-brand-blue-400'
+                  ? 'text-teal-400 font-semibold' 
+                  : 'text-brand-gray-400 hover:text-teal-300'
               }`}
             >
               Coverage

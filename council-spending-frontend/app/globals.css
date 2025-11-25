@@ -1,48 +1,6 @@
 @import "tailwindcss";
 
 @font-face {
-  font-family: 'Zenbones Brainy';
-  src: url('/fonts/brainy/Zenbones-Brainy-Regular.ttf') format('truetype');
-  font-weight: 400;
-  font-style: normal;
-}
-
-@font-face {
-  font-family: 'Zenbones Brainy';
-  src: url('/fonts/brainy/Zenbones-Brainy-Medium.ttf') format('truetype');
-  font-weight: 500;
-  font-style: normal;
-}
-
-@font-face {
-  font-family: 'Zenbones Brainy';
-  src: url('/fonts/brainy/Zenbones-Brainy-SemiBold.ttf') format('truetype');
-  font-weight: 600;
-  font-style: normal;
-}
-
-@font-face {
-  font-family: 'Zenbones Brainy';
-  src: url('/fonts/brainy/Zenbones-Brainy-Bold.ttf') format('truetype');
-  font-weight: 700;
-  font-style: normal;
-}
-
-@font-face {
-  font-family: 'Zenbones Mono';
-  src: url('/fonts/mono/Zenbones-Mono-Regular.ttf') format('truetype');
-  font-weight: 400;
-  font-style: normal;
-}
-
-@font-face {
-  font-family: 'Zenbones Slab';
-  src: url('/fonts/slab/Zenbones-Slab-Regular.ttf') format('truetype');
-  font-weight: 400;
-  font-style: normal;
-}
-
-@font-face {
   font-family: 'Google Sans Flex';
   src: url('/fonts/Google_Sans_Flex/GoogleSansFlex-VariableFont_GRAD,ROND,opsz,slnt,wdth,wght.ttf') format('truetype');
   font-weight: 100 1000;
@@ -51,34 +9,44 @@
   font-display: swap;
 }
 
-:root {
-  --background: #0a0a0a;
-  --foreground: #ededed;
-}
-
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: 'Google Sans Flex','Zenbones Brainy', system-ui, sans-serif;
-  --font-mono: 'Google Sans Flex', 'Zenbones Mono', monospace;
-  --font-slab: 'Google Sans Flex','Zenbones Slab', serif;
+  --font-sans: 'Google Sans Flex', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'Menlo', 'Monaco', monospace;
+  --font-slab: 'Google Sans Flex', system-ui, sans-serif;
   
-  /* Brand Colors */
+  /* Brand Colors - Grays */
   --color-brand-black: #0a0a0a;
   --color-brand-gray-950: #0a0a0a;
   --color-brand-gray-900: #1f2937;
   --color-brand-gray-800: #374151;
   --color-brand-gray-700: #4b5563;
   --color-brand-gray-600: #6b7280;
+  --color-brand-gray-500: #9ca3af;
   --color-brand-gray-400: #9ca3af;
   --color-brand-gray-300: #d1d5db;
-  --color-brand-blue-500: #3b82f6;
-  --color-brand-blue-600: #2563eb;
-  --color-brand-blue-400: #60a5fa;
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: 'Google Sans Flex', system-ui, sans-serif;
+  
+  /* Teal Colors (from favicon) */
+  --color-teal-700: #0f766e;
+  --color-teal-600: #14b8a6;
+  --color-teal-500: #2dd4bf;
+  --color-teal-400: #5eead4;
+  --color-teal-300: #99f6e4;
+  
+  /* Amount Color Coding */
+  --color-emerald-400: #34d399;
+  --color-emerald-500: #10b981;
+  
+  --color-yellow-400: #facc15;
+  --color-yellow-500: #eab308;
+  
+  --color-orange-400: #fb923c;
+  --color-orange-500: #f97316;
+  
+  --color-red-400: #f87171;
+  --color-red-500: #ef4444;
+  
+  --color-green-400: #4ade80;
+  --color-green-500: #22c55e;
 }
