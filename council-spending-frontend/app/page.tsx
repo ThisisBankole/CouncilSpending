@@ -2,9 +2,17 @@
 
 import { useState, useEffect } from 'react';
 import { Search, ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { getCouncilTransactions, getTransactionDetails } from '@/lib/api';
+import { getCouncilTransactions, getTransactionDetails, getCouncils } from '@/lib/api';
 import { Transaction } from '@/types';
 import Navigation from '@/components/Navigation';
+
+
+interface Council {
+  id: number;
+  slug: string;
+  displayName: string;
+}
+
 
 const COUNCILS = [
   { id: 2, slug: 'bolton', displayName: 'Bolton' },
@@ -20,6 +28,7 @@ const COUNCILS = [
 ];
 
 export default function TransactionsPage() {
+  const [councils, setCouncils] = useState<Array<{id: number; slug: string; displayName: string}>>([]);
   const [selectedCouncil, setSelectedCouncil] = useState<string>('manchester');
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -89,6 +98,21 @@ export default function TransactionsPage() {
       setLoading(false);
     }
   };
+
+    useEffect(() => {
+    const fetchCouncils = async () => {
+      try {
+        const data = await getCouncils();
+        setCouncils(data);
+        if (data.length > 0 && !selectedCouncil) {
+          setSelectedCouncil(data[0].slug);
+        }
+      } catch (err) {
+        console.error('Error fetching councils:', err);
+      }
+    };
+    fetchCouncils();
+  }, []);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -168,23 +192,16 @@ export default function TransactionsPage() {
   };
 
   const getAmountColor = (amount: number) => {
-    // Refunds/Credits (negative) - bright green
-    if (amount < 0) return 'text-emerald-400';
-    
-    // Very high spending (£100k+) - red
-    if (amount >= 100000) return 'text-red-400';
-    
-    // High spending (£10k-£100k) - orange
-    if (amount >= 10000) return 'text-orange-400';
-    
+  
+  
     // Medium spending (£1k-£10k) - yellow
-    if (amount >= 1000) return 'text-yellow-400';
+    if (amount >= 1000) return 'text-white';
     
     // Low spending (under £1k) - teal
-    return 'text-teal-400';
+    return 'text-white';
   };
 
-  const selectedCouncilName = COUNCILS.find(c => c.slug === selectedCouncil)?.displayName || '';
+  const selectedCouncilName = councils.find(c => c.slug === selectedCouncil)?.displayName || '';
 
   return (
     <>
@@ -211,7 +228,7 @@ export default function TransactionsPage() {
                   onChange={(e) => setSelectedCouncil(e.target.value)}
                   className="w-full px-4 py-2 bg-brand-gray-700 border border-brand-gray-600 text-gray-100 rounded-lg focus:ring-2 focus:ring-teal-500 placeholder:text-brand-gray-400 font-normal"
                 >
-                  {COUNCILS.map((council) => (
+                  {councils.map((council) => (
                     <option key={council.id} value={council.slug}>
                       {council.displayName}
                     </option>

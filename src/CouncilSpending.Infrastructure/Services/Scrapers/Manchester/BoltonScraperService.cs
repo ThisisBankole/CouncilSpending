@@ -2,16 +2,16 @@ using HtmlAgilityPack;
 using Microsoft.Extensions.Logging;
 using CouncilSpending.Application.Interfaces;
 
-namespace CouncilSpending.Infrastructure.Services.Scrapers;
+namespace CouncilSpending.Infrastructure.Services.Scrapers.Manchester;
 
-public class BuryScraperService : ICouncilScraperService
+public class BoltonScraperService : ICouncilScraperService
 {
-    private readonly ILogger<BuryScraperService> _logger;
+    private readonly ILogger<BoltonScraperService> _logger;
     private readonly HttpClient _httpClient;
-    private const string BaseUrl = "https://www.bury.gov.uk/council-and-democracy/budgets-and-spending/payments-to-suppliers";
+    private const string BaseUrl = "https://www.bolton.gov.uk/downloads/download/196/expenditure_reports";
 
-    public BuryScraperService(
-        ILogger<BuryScraperService> logger,
+    public BoltonScraperService(
+        ILogger<BoltonScraperService> logger,
         IHttpClientFactory httpClientFactory)
     {
         _logger = logger;
@@ -20,7 +20,7 @@ public class BuryScraperService : ICouncilScraperService
 
     public bool CanHandle(string councilSlug)
     {
-        return councilSlug.Equals("bury", StringComparison.OrdinalIgnoreCase);
+        return councilSlug.Equals("bolton", StringComparison.OrdinalIgnoreCase);
     }
 
     public async Task<string> ScrapeAsync(
@@ -31,14 +31,14 @@ public class BuryScraperService : ICouncilScraperService
         try
         {
             _logger.LogInformation(
-                "Starting Bury scrape for {Month} {Year}",
+                "Starting Bolton scrape for {Month} {Year}",
                 month,
                 year);
 
             // Download the webpage
             var html = await DownloadPageAsync(cancellationToken);
 
-            // Find the XLSX download link (Bury uses Excel files)
+            // Find the CSV download link
             var downloadUrl = FindDownloadLink(html, month, year);
 
             if (string.IsNullOrEmpty(downloadUrl))
@@ -65,7 +65,7 @@ public class BuryScraperService : ICouncilScraperService
         catch (Exception ex)
         {
             _logger.LogError(ex,
-                "Error scraping Bury for {Month} {Year}",
+                "Error scraping Bolton for {Month} {Year}",
                 month,
                 year);
             throw;
@@ -95,7 +95,7 @@ public class BuryScraperService : ICouncilScraperService
         var doc = new HtmlDocument();
         doc.LoadHtml(html);
 
-        // Bury typically has links like "Payments to Suppliers April 2025.xlsx"
+        // Bolton typically has links like "Expenditure April 2025.csv"
         var searchText = $"{char.ToUpper(month[0])}{month.Substring(1)} {year}";
         
         _logger.LogInformation("Searching for link containing: {SearchText}", searchText);
@@ -116,17 +116,16 @@ public class BuryScraperService : ICouncilScraperService
 
             _logger.LogDebug("Checking link: Text={Text}, Href={Href}", text, href);
 
-            // Look for Excel files (.xlsx or .xls) containing the month and year
-            if ((href.Contains(".xlsx", StringComparison.OrdinalIgnoreCase) || 
-                 href.Contains(".xls", StringComparison.OrdinalIgnoreCase)) &&
-                (text.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
-                 href.Contains(month, StringComparison.OrdinalIgnoreCase)))
+            // Look for CSV files containing the month and year
+            if (text.Contains(searchText, StringComparison.OrdinalIgnoreCase) &&
+                (href.Contains(".csv", StringComparison.OrdinalIgnoreCase) ||
+                 href.Contains("/downloads/file/", StringComparison.OrdinalIgnoreCase)))
             {
                 // Make sure it's an absolute URL
                 if (!href.StartsWith("http"))
                 {
-                    // Bury uses relative URLs
-                    href = $"https://www.bury.gov.uk{href}";
+                    // Bolton uses relative URLs
+                    href = $"https://www.bolton.gov.uk{href}";
                 }
 
                 _logger.LogInformation("Found matching link: {Href}", href);
@@ -149,14 +148,14 @@ public class BuryScraperService : ICouncilScraperService
         Directory.CreateDirectory(tempDir);
 
         // Create filename
-        var filename = $"bury-{month}-{year}.xlsx";
+        var filename = $"bolton-{month}-{year}.csv";
         var localPath = Path.Combine(tempDir, filename);
 
         _logger.LogInformation("Downloading file from {Url} to {Path}", url, localPath);
 
         var request = new HttpRequestMessage(HttpMethod.Get, url);
         request.Headers.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
-        
+
 
         // Download the file
         var response = await _httpClient.SendAsync(request, cancellationToken);

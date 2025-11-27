@@ -28,4 +28,8 @@
     <ProjectReference Include="..\CouncilSpending.Infrastructure\CouncilSpending.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="../../database/councils.json" CopyToOutputDirectory="PreserveNewest" Link="database/councils.json" />
+  </ItemGroup>
+
 </Project>

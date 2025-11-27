@@ -1,26 +1,15 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { API_BASE } from '@/app/lib/config'
 
 interface Council {
   id: number;
-  name: string;
+  slug: string;
+  displayName: string;
 }
 
-const councils: Council[] = [
-  { id: 12, name: "Salford" },
-  { id: 1, name: "Manchester" },
-  { id: 2, name: "Bolton" },
-  { id: 3, name: "Bury" },
-  { id: 15, name: "Oldham" },
-  { id: 18, name: "Rochdale" },
-  { id: 20, name: "Stockport" },
-  { id: 16, name: "Tameside" },
-  { id: 5, name: "Trafford" },
-  { id: 4, name: "Wigan" },
-];
 
 const months = [
   "january", "february", "march", "april", "may", "june",
@@ -32,69 +21,87 @@ const years = [currentYear, currentYear - 1, currentYear - 2];
 
 export default function TriggerScrapeButton() {
   const { getToken } = useAuth();
-  const [selectedCouncil, setSelectedCouncil] = useState<number>(1);
+  const [councils, setCouncils] = useState<Council[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedCouncil, setSelectedCouncil] = useState<number | null>(null);
   const [selectedMonth, setSelectedMonth] = useState<string>("january");
-  const [selectedYear, setSelectedYear] = useState<number>(currentYear);
-  const [loading, setLoading] = useState(false);
+  const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
+  const [scraping, setScraping] = useState(false);
   const [result, setResult] = useState<string>("");
 
 
+  useEffect(() => {
+    fetchCouncils();
+  }, []);
 
+
+  const fetchCouncils = async () => {
+    try {
+      const response = await fetch(`${API_BASE}/councils`);
+      const data = await response.json();
+      setCouncils(data);
+      if (data.length > 0) {
+        setSelectedCouncil(data[0].id);
+      }
+    } catch (error) {
+      console.error("Error fetching councils:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const triggerScrape = async () => {
-    setLoading(true);
+    if (!selectedCouncil) return;
+    
+    setScraping(true);
     setResult("");
     
     try {
       const token = await getToken();
-      
       const response = await fetch(`${API_BASE}/admin/scrape/trigger`, {
         method: "POST",
         headers: {
           "Authorization": `Bearer ${token}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ 
+        body: JSON.stringify({
           councilId: selectedCouncil,
           month: selectedMonth,
-          year: selectedYear
+          year: selectedYear,
         }),
       });
 
-      const responseText = await response.text();
-      const data = JSON.parse(responseText);
-      
-      if (data.success) {
-        setResult(`✅ ${data.message}\nJob ID: ${data.jobId}`);
-      } else {
-        setResult(`❌ ${data.message}`);
-      }
+      const data = await response.json();
+      setResult(data.message || "Scrape triggered successfully");
     } catch (error) {
-      setResult(`❌ Error: ${error}`);
+      console.error("Error triggering scrape:", error);
+      setResult("Error triggering scrape");
     } finally {
-      setLoading(false);
+      setScraping(false);
     }
   };
+
+  if (loading) {
+    return <div className="text-brand-gray-400">Loading councils...</div>;
+  }
 
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
-          <label className="block text-sm font-medium text-brand-gray-300 mb-2">
-            Council
-          </label>
-          <select
-            value={selectedCouncil}
-            onChange={(e) => setSelectedCouncil(Number(e.target.value))}
+            <label className="block text-sm text-brand-gray-400 mb-2">Council</label>
+            <select
             aria-label="Select council"
-            className="w-full px-3 py-2 bg-brand-gray-800 border border-brand-gray-700 text-foreground rounded-md focus:outline-none focus:ring-2 focus:ring-brand-blue-500"
-          >
+            value={selectedCouncil || ""}
+            onChange={(e) => setSelectedCouncil(Number(e.target.value))}
+            className="w-full px-3 py-2 bg-brand-gray-800 border border-brand-gray-700 text-foreground rounded-md"
+            >
             {councils.map((council) => (
-              <option key={council.id} value={council.id}>
-                {council.name}
-              </option>
+                <option key={council.id} value={council.id}>
+                {council.displayName}
+                </option>
             ))}
-          </select>
+            </select>
         </div>
 
         <div>
@@ -136,10 +143,10 @@ export default function TriggerScrapeButton() {
 
       <button
         onClick={triggerScrape}
-        disabled={loading}
+        disabled={scraping || !selectedCouncil}
         className="w-full bg-brand-blue-600 text-white px-6 py-3 rounded-md hover:bg-brand-blue-500 disabled:bg-brand-gray-700 disabled:cursor-not-allowed font-medium transition-colors"
       >
-        {loading ? "Triggering Scrape..." : "Trigger Scrape"}
+        {scraping ? "Triggering Scrape..." : "Trigger Scrape"}
       </button>
       
       {result && (

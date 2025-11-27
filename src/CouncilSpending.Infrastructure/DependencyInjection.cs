@@ -8,7 +8,8 @@ using CouncilSpending.Infrastructure.Persistence;
 using CouncilSpending.Application.Interfaces;
 using CouncilSpending.Infrastructure.Services;
 using CouncilSpending.Infrastructure.Persistence.Repositories;
-using CouncilSpending.Infrastructure.Services.Scrapers;
+using CouncilSpending.Infrastructure.Services.Scrapers.London;
+using CouncilSpending.Infrastructure.Services.Scrapers.Manchester;
 using Serilog;
 using Serilog.Events;
 using CouncilSpending.Infrastructure.Repositories;
@@ -54,6 +55,15 @@ public static class DependencyInjection
         services.AddScoped<ICouncilScraperService, TamesideScraperService>();
         services.AddScoped<ICouncilScraperService, RochdaleScraperService>();
         services.AddScoped<ICouncilScraperService, StockportScraperService>();
+        services.AddScoped<ICouncilScraperService, BarkingAndDagenhamScraperService>();
+        services.AddScoped<ICouncilScraperService, BarnetScraperService>();
+        services.AddScoped<ICouncilScraperService, BexleyScraperService>();
+        services.AddScoped<ICouncilScraperService, BrentScraperService>();
+        services.AddScoped<ICouncilScraperService, BromleyScraperService>();
+
+
+
+        services.AddScoped<ICouncilSeederService, CouncilSeederService>();
 
         services.AddHostedService<ScraperBackgroundService>();
 

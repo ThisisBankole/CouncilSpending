@@ -2,7 +2,7 @@ using HtmlAgilityPack;
 using Microsoft.Extensions.Logging;
 using CouncilSpending.Application.Interfaces;
 
-namespace CouncilSpending.Infrastructure.Services.Scrapers;
+namespace CouncilSpending.Infrastructure.Services.Scrapers.Manchester;
 
 public class ManchesterScraperService : ICouncilScraperService
 {

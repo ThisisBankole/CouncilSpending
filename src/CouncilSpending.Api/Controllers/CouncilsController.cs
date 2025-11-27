@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
-using CouncilSpending.Domain.Repositories;
-using CouncilSpending.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using CouncilSpending.Infrastructure.Persistence;
 
 namespace CouncilSpending.Api.Controllers;
 
@@ -9,115 +8,141 @@ namespace CouncilSpending.Api.Controllers;
 [Route("api/[controller]")]
 public class CouncilsController : ControllerBase
 {
-    private readonly ICouncilRepository _councilRepository;
-    private readonly ITransactionRepository _transactionRepository;
     private readonly SpendingDbContext _context;
     private readonly ILogger<CouncilsController> _logger;
 
     public CouncilsController(
-        ICouncilRepository councilRepository,
-        ITransactionRepository transactionRepository,
         SpendingDbContext context,
         ILogger<CouncilsController> logger)
     {
-        _councilRepository = councilRepository;
-        _transactionRepository = transactionRepository;
         _context = context;
         _logger = logger;
     }
 
+    /// <summary>
+    /// Get all councils with basic info
+    /// </summary>
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
-        var councils = await _councilRepository.GetAllAsync();
-
-        var summaries = new List<object>();
-
-        foreach (var council in councils)
-        {
-            var count = await _transactionRepository.GetCountByCouncilAsync(council.Id);
-            var total = await _transactionRepository.GetTotalAmountByCouncilAsync(council.Id);
-
-            var transactions = await _transactionRepository.GetByCouncilAsync(council.Id);
-            var dateRange = transactions.Any()
-                ? new
-                {
-                    start = transactions.Min(t => t.ExtractedDate),
-                    end = transactions.Max(t => t.ExtractedDate)
-                }
-                : new { start = DateTime.UtcNow, end = DateTime.UtcNow };
-
-            summaries.Add(new
+        var councils = await _context.Councils
+            .OrderBy(c => c.DisplayName)
+            .Select(c => new
             {
-                id = council.Id,
-                slug = council.Slug,
-                displayName = council.DisplayName,
-                totalSpending = total,
-                transactionCount = count,
-                dateRange
-            });
-        }
+                c.Id,
+                c.Slug,
+                c.DisplayName,
+                c.WebsiteUrl,
+                TemporalPattern = c.TemporalPattern.ToString(),
+                FileFormat = c.FileFormat.ToString(),
+                AccessPattern = c.AccessPattern.ToString(),
+                c.Population,
+                c.LastScraped
+            })
+            .ToListAsync();
 
-        return Ok(summaries);
+        return Ok(councils);
     }
 
     /// <summary>
-    /// Get council by slug (e.g., "salford")
+    /// Get council by slug with full details
     /// </summary>
     [HttpGet("{slug}")]
     public async Task<IActionResult> GetBySlug(string slug)
     {
-        var council = await _councilRepository.GetBySlugAsync(slug);
+        var council = await _context.Councils
+            .Where(c => c.Slug == slug.ToLowerInvariant())
+            .Select(c => new
+            {
+                c.Id,
+                c.Slug,
+                c.DisplayName,
+                c.WebsiteUrl,
+                TemporalPattern = c.TemporalPattern.ToString(),
+                FileFormat = c.FileFormat.ToString(),
+                AccessPattern = c.AccessPattern.ToString(),
+                c.Population,
+                c.LastScraped,
+                c.CreatedAt,
+                TransactionCount = c.Transactions.Count,
+                SchemaCount = c.Schemas.Count,
+                FileCount = c.ScrapedFiles.Count
+            })
+            .FirstOrDefaultAsync();
 
         if (council == null)
         {
             return NotFound(new { message = $"Council '{slug}' not found" });
         }
 
-        return Ok(new
-        {
-            council.Id,
-            council.Slug,
-            council.DisplayName,
-            council.WebsiteUrl,
-            TemporalPattern = council.TemporalPattern.ToString(),
-            FileFormat = council.FileFormat.ToString(),
-            AccessPattern = council.AccessPattern.ToString(),
-            council.Population,
-            council.LastScraped,
-            council.CreatedAt
-        });
+        return Ok(council);
     }
 
     /// <summary>
-    /// Get council's column schema (e.g., /api/councils/salford/schema)
+    /// Get council's schema mapping
     /// </summary>
     [HttpGet("{slug}/schema")]
     public async Task<IActionResult> GetSchema(string slug)
     {
-        var council = await _councilRepository.GetBySlugAsync(slug);
+        var council = await _context.Councils
+            .Include(c => c.Schemas)
+            .FirstOrDefaultAsync(c => c.Slug == slug.ToLowerInvariant());
 
         if (council == null)
         {
             return NotFound(new { message = $"Council '{slug}' not found" });
         }
 
-        var councilWithSchemas = await _councilRepository.GetWithSchemasAsync(council.Id);
-
         return Ok(new
         {
             Council = council.DisplayName,
-            Columns = councilWithSchemas!.Schemas.Select(s => new
-            {
-                s.ColumnName,
-                s.DisplayName,
-                s.ColumnType,
-                s.IsVendorField,
-                s.IsAmountField,
-                s.IsDateField,
-                s.IsCategoryField
-            })
+            Columns = council.Schemas
+                .OrderBy(s => s.ColumnName)
+                .Select(s => new
+                {
+                    s.ColumnName,
+                    s.DisplayName,
+                    s.ColumnType,
+                    s.IsVendorField,
+                    s.IsAmountField,
+                    s.IsDateField,
+                    s.IsCategoryField,
+                    s.IsPurposeField
+                })
         });
+    }
+
+    /// <summary>
+    /// Get spending summary for a council
+    /// </summary>
+    [HttpGet("{slug}/summary")]
+    public async Task<IActionResult> GetSummary(string slug)
+    {
+        var summary = await _context.Councils
+            .Where(c => c.Slug == slug.ToLowerInvariant())
+            .Select(c => new
+            {
+                c.Id,
+                c.Slug,
+                c.DisplayName,
+                TransactionCount = c.Transactions.Count,
+                TotalSpending = c.Transactions.Sum(t => (decimal?)t.ExtractedAmount.Amount) ?? 0,
+                DateRange = c.Transactions.Any()
+                    ? new
+                    {
+                        Start = c.Transactions.Min(t => t.ExtractedDate),
+                        End = c.Transactions.Max(t => t.ExtractedDate)
+                    }
+                    : null
+            })
+            .FirstOrDefaultAsync();
+
+        if (summary == null)
+        {
+            return NotFound(new { message = $"Council '{slug}' not found" });
+        }
+
+        return Ok(summary);
     }
 
     /// <summary>
@@ -126,45 +151,10 @@ public class CouncilsController : ControllerBase
     [HttpGet("{slug}/exists")]
     public async Task<IActionResult> Exists(string slug)
     {
-        var exists = await _councilRepository.ExistsAsync(slug);
+        var exists = await _context.Councils
+            .AnyAsync(c => c.Slug == slug.ToLowerInvariant());
 
         return Ok(new { slug, exists });
-    }
-
-    /// <summary>
-    /// Get council summary with spending statistics
-    /// </summary>
-    [HttpGet("{slug}/summary")]
-    public async Task<IActionResult> GetSummary(string slug)
-    {
-        var council = await _councilRepository.GetBySlugAsync(slug);
-
-        if (council == null)
-        {
-            return NotFound(new { message = $"Council '{slug}' not found" });
-        }
-
-        var count = await _transactionRepository.GetCountByCouncilAsync(council.Id);
-        var total = await _transactionRepository.GetTotalAmountByCouncilAsync(council.Id);
-
-        var transactions = await _transactionRepository.GetByCouncilAsync(council.Id);
-        var dateRange = transactions.Any()
-            ? new
-            {
-                start = transactions.Min(t => t.ExtractedDate),
-                end = transactions.Max(t => t.ExtractedDate)
-            }
-            : new { start = DateTime.UtcNow, end = DateTime.UtcNow };
-
-        return Ok(new
-        {
-            id = council.Id,
-            slug = council.Slug,
-            displayName = council.DisplayName,
-            totalSpending = total,
-            transactionCount = count,
-            dateRange
-        });
     }
 
     /// <summary>
@@ -173,42 +163,24 @@ public class CouncilsController : ControllerBase
     [HttpGet("coverage")]
     public async Task<IActionResult> GetCoverage()
     {
-        var sql = @"
-            SELECT 
-                c.display_name as ""CouncilName"",
-                MIN(t.extracted_date) as ""FromDate"",
-                MAX(t.extracted_date) as ""ToDate"",
-                COUNT(t.id)::int as ""TransactionCount""
-            FROM councils c
-            LEFT JOIN transactions t ON t.council_id = c.id
-            GROUP BY c.id, c.display_name
-            HAVING COUNT(t.id) > 0
-            ORDER BY c.display_name";
-
-        var coverageData = await _context.Database
-            .SqlQueryRaw<CouncilCoverageDto>(sql)
+        var coverageData = await _context.Councils
+            .Where(c => c.Transactions.Any())
+            .Select(c => new
+            {
+                Council = c.DisplayName,
+                From = c.Transactions.Min(t => t.ExtractedDate),
+                To = c.Transactions.Max(t => t.ExtractedDate),
+                TransactionCount = c.Transactions.Count
+            })
+            .OrderBy(c => c.Council)
             .ToListAsync();
-        
+
         return Ok(new
         {
-            councils = coverageData.Select(c => new
-            {
-                council = c.CouncilName,
-                from = c.FromDate,
-                to = c.ToDate,
-                transactionCount = c.TransactionCount
-            }),
-            totalCouncils = coverageData.Count,
-            overallFrom = coverageData.Min(c => c.FromDate),
-            overallTo = coverageData.Max(c => c.ToDate)
+            Councils = coverageData,
+            TotalCouncils = coverageData.Count,
+            OverallFrom = coverageData.Any() ? coverageData.Min(c => c.From) : (DateTime?)null,
+            OverallTo = coverageData.Any() ? coverageData.Max(c => c.To) : (DateTime?)null
         });
     }
-}
-
-public class CouncilCoverageDto
-{
-    public string CouncilName { get; set; } = string.Empty;
-    public DateTime FromDate { get; set; }
-    public DateTime ToDate { get; set; }
-    public int TransactionCount { get; set; }
 }

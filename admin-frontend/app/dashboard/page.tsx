@@ -2,8 +2,7 @@ import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import TriggerScrapeButton from "@/components/TriggerScrapeButton";
 import JobStatusViewer from "@/components/JobStatusViewer";
-import LogoutButton from "@/components/LogoutButton";
-import Link from "next/link";
+import AdminNav from "@/components/AdminNav";
 
 export default async function DashboardPage() {
   const { userId } = await auth();
@@ -13,30 +12,10 @@ export default async function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-brand-black p-8">
+    <div className="min-h-screen bg-brand-black">
+       <AdminNav />
 
-        <div className="bg-brand-gray-900 border-b border-brand-gray-800">
-            <div className="max-w-6xl mx-auto px-8 py-4 flex justify-between items-center">
-            < div className="flex items-center gap-6">
-            <h2 className="text-2xl font-bold text-foreground">Westeros</h2>
-                        <nav className="flex gap-4">
-              <Link 
-                href="/dashboard" 
-                className="text-foreground hover:text-brand-blue-400 transition-colors"
-              >
-                Dashboard
-              </Link>
-              <Link 
-                href="/dashboard/schemas" 
-                className="text-brand-gray-400 hover:text-brand-blue-400 transition-colors"
-              >
-                Schemas
-              </Link>
-            </nav>
-          </div>
-            <LogoutButton />
-            </div>
-        </div>
+        <div className="p-8">
         
         <div className="bg-brand-gray-900 rounded-lg shadow-lg border border-brand-gray-800 p-6">
           <h2 className="text-xl font-semibold mb-4 text-foreground">Manual Scraping</h2>
@@ -49,6 +28,7 @@ export default async function DashboardPage() {
         <div className="bg-brand-gray-900 rounded-lg shadow-lg border border-brand-gray-800 p-6">
           <JobStatusViewer />
         </div>
+      </div>
     </div>
 
     );

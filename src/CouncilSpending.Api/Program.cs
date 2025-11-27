@@ -1,9 +1,10 @@
-
 using CouncilSpending.Application.Commands.ProcessScrapedFile;
 using CouncilSpending.Infrastructure;
 using CouncilSpending.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using CouncilSpending.Api.Extensions;
+using CouncilSpending.Application.Interfaces;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -30,6 +31,7 @@ builder.Services.AddCors(options =>
     {
         policy.WithOrigins(
             "http://localhost:3001",
+            "http://localhost:3000",
             "https://www.councillistener.uk",
             "https://councillistener.uk",
             "https://westeros.councillistener.uk"  
@@ -56,13 +58,18 @@ using (var scope = app.Services.CreateScope())
     {
         var context = services.GetRequiredService<SpendingDbContext>();
 
-        // Apply any pending migrations
+       
         await context.Database.MigrateAsync();
 
-        // Seed data
+      
         await DatabaseSeeder.SeedAsync(context);
 
         app.Logger.LogInformation("Database seeded successfully");
+
+        var councilSeeder = services.GetRequiredService<ICouncilSeederService>();
+        await councilSeeder.SeedCouncilsAsync();
+        
+        app.Logger.LogInformation("Council seeding completed successfully");
     }
     catch (Exception ex)
     {
@@ -70,7 +77,7 @@ using (var scope = app.Services.CreateScope())
         throw;
     }
 }
-// ========================================
+
 
 
 
@@ -84,5 +91,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
 
 app.Run("http://0.0.0.0:80");

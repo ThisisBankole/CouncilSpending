@@ -1,0 +1,459 @@
+{
+    "councils": [
+        {
+            "slug": "barking-and-dagenham",
+            "displayName": "Barking and Dagenham",
+            "websiteUrl": "https://www.lbbd.gov.uk/council-spending",
+            "population": 220000,
+            "fileFormat": "Csv",
+            "temporalPattern": "Monthly",
+            "accessPattern": "DirectDownload",
+            "schemas": [
+                {
+                    "columnName": "Payment Date",
+                    "displayName": "Payment Date",
+                    "columnType": "date",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": true,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "Supplier",
+                    "displayName": "Supplier",
+                    "columnType": "text",
+                    "isVendorField": true,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "Gross",
+                    "displayName": "Gross Amount",
+                    "columnType": "number",
+                    "isVendorField": false,
+                    "isAmountField": true,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "Category",
+                    "displayName": "Supplier Category",
+                    "columnType": "text",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": true,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "Cost Centre Description",
+                    "displayName": "Cost Centre Description",
+                    "columnType": "text",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": true
+                }
+            ]
+        },
+        {
+            "slug": "barnet",
+            "displayName": "Barnet",
+            "websiteUrl": "https://open.barnet.gov.uk/dataset/expenditure-over-500",
+            "population": 400000,
+            "fileFormat": "Csv",
+            "temporalPattern": "Monthly",
+            "accessPattern": "DirectDownload",
+            "schemas": [
+                {
+                    "columnName": "Payment Date",
+                    "displayName": "Payment Date",
+                    "columnType": "date",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": true,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "Supplier Name",
+                    "displayName": "Supplier Name",
+                    "columnType": "text",
+                    "isVendorField": true,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "Distribution Amount",
+                    "displayName": "Amount",
+                    "columnType": "text",
+                    "isVendorField": false,
+                    "isAmountField": true,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "Expenditure Type",
+                    "displayName": "Expenditure Type",
+                    "columnType": "text",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": true,
+                    "isPurposeField": true
+                },
+                {
+                    "columnName": "Cost Centre Hierarchy - Department",
+                    "displayName": "Department",
+                    "columnType": "text",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "Cost Centre Hierarchy - Directorate",
+                    "displayName": "Directorate",
+                    "columnType": "text",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "Payment Reference Number",
+                    "displayName": "Payment Reference",
+                    "columnType": "text",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "Payment Number",
+                    "displayName": "Payment Number",
+                    "columnType": "text",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                }
+            ]
+        },
+        {
+            "slug": "bexley",
+            "displayName": "Bexley",
+            "websiteUrl": "https://www.bexley.gov.uk/about-council/spending-and-budget-information/payments-over-ps500",
+            "population": 250000,
+            "fileFormat": "Csv",
+            "temporalPattern": "Monthly",
+            "accessPattern": "DirectDownload",
+            "schemas": [
+                {
+                    "columnName": "Payment Date",
+                    "displayName": "Payment Date",
+                    "columnType": "date",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": true,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "Supplier",
+                    "displayName": "Supplier",
+                    "columnType": "text",
+                    "isVendorField": true,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "Amount",
+                    "displayName": "Amount",
+                    "columnType": "number",
+                    "isVendorField": false,
+                    "isAmountField": true,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "Expense Type",
+                    "displayName": "Expense Type",
+                    "columnType": "text",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": true,
+                    "isPurposeField": true
+                },
+                {
+                    "columnName": "Service Area",
+                    "displayName": "Service Area",
+                    "columnType": "text",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "Directorate",
+                    "displayName": "Directorate",
+                    "columnType": "text",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "Transaction Number",
+                    "displayName": "Transaction Number",
+                    "columnType": "text",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "Supplier Number",
+                    "displayName": "Supplier Number",
+                    "columnType": "text",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "Non Recoverable VAT",
+                    "displayName": "Non Recoverable VAT",
+                    "columnType": "number",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                }
+            ]
+        },
+        {
+            "slug": "brent",
+            "displayName": "Brent",
+            "websiteUrl": "https://data.brent.gov.uk/dataset/what-we-spend-vq756",
+            "population": 340000,
+            "fileFormat": "Csv",
+            "temporalPattern": "Quarterly",
+            "accessPattern": "DirectDownload",
+            "schemas": [
+                {
+                    "columnName": "Payment Date",
+                    "displayName": "Payment Date",
+                    "columnType": "date",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": true,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "Vendor Name 2",
+                    "displayName": "Vendor Name",
+                    "columnType": "text",
+                    "isVendorField": true,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "Vendor Name",
+                    "displayName": "Vendor Name",
+                    "columnType": "text",
+                    "isVendorField": true,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "Amount",
+                    "displayName": "Amount",
+                    "columnType": "number",
+                    "isVendorField": false,
+                    "isAmountField": true,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "Cost Centre Description",
+                    "displayName": "Cost Centre Description",
+                    "columnType": "text",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": true,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "Subjective desctiption",
+                    "displayName": "Subjective Description",
+                    "columnType": "text",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": true
+                },
+                {
+                    "columnName": "Subjective description",
+                    "displayName": "Subjective Description",
+                    "columnType": "text",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": true
+                },
+                {
+                    "columnName": "Cost Centre Code",
+                    "displayName": "Cost Centre Code",
+                    "columnType": "text",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "Subjective Code",
+                    "displayName": "Subjective Code",
+                    "columnType": "text",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "Non Recoverable VAT",
+                    "displayName": "Non Recoverable VAT",
+                    "columnType": "number",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                }
+            ]
+        },
+        {
+            "slug": "bromley",
+            "displayName": "Bromley",
+            "websiteUrl": "https://www.bromley.gov.uk/council-democracy/council-spending/2",
+            "population": 330000,
+            "fileFormat": "Xlsx",
+            "temporalPattern": "Monthly",
+            "accessPattern": "DirectDownload",
+            "schemas": [
+                {
+                    "columnName": "PAYMENT_DATE",
+                    "displayName": "Payment Date",
+                    "columnType": "date",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": true,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "SUPPLIER_NAME_REDACTED",
+                    "displayName": "Supplier Name",
+                    "columnType": "text",
+                    "isVendorField": true,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "Net Amount",
+                    "displayName": "Net Amount",
+                    "columnType": "text",
+                    "isVendorField": false,
+                    "isAmountField": true,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "SUBJ_DESCRIPTION",
+                    "displayName": "Subject Description",
+                    "columnType": "text",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": true
+                },
+                {
+                    "columnName": "SERVICE_AREA",
+                    "displayName": "Service Area",
+                    "columnType": "text",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": true,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "PORTFOLIO",
+                    "displayName": "Portfolio",
+                    "columnType": "text",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "PAYMENT_NUMBER",
+                    "displayName": "Payment Number",
+                    "columnType": "text",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "VENDOR_TYPE_LOOKUP_CODE",
+                    "displayName": "Vendor Type",
+                    "columnType": "text",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                }
+            ]
+        }
+    ]
+}
