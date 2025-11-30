@@ -43,21 +43,44 @@ public class BexleyScraperService : ICouncilScraperService
             _logger.LogInformation("Found download URL: {Url}", downloadUrl);
 
             var fileBytes = await DownloadFileAsync(downloadUrl, cancellationToken);
-            
-            // Remove first line (title row)
+
             var lines = System.Text.Encoding.UTF8.GetString(fileBytes).Split('\n');
-            var cleanedContent = string.Join('\n', lines.Skip(1));
-            var cleanedBytes = System.Text.Encoding.UTF8.GetBytes(cleanedContent);
-            
-            var tempPath = Path.Combine(Path.GetTempPath(), "council-spending", $"bexley-{month}-{year}.csv");
 
-            var directory = Path.GetDirectoryName(tempPath);
-            if (!string.IsNullOrEmpty(directory))
+            string tempPath;
+            var firstLine = lines[0];
+            if (!firstLine.Contains("Payment Date", StringComparison.OrdinalIgnoreCase))
             {
-                Directory.CreateDirectory(directory);
-            }
+                _logger.LogInformation("Title row detected, removing it");
+                var cleanedContent = string.Join('\n', lines.Skip(1));
+                var cleanedBytes = System.Text.Encoding.UTF8.GetBytes(cleanedContent);
 
-            await File.WriteAllBytesAsync(tempPath, cleanedBytes, cancellationToken);
+
+                tempPath = Path.Combine(Path.GetTempPath(), "council-spending", $"bexley-{month}-{year}.csv");
+
+                var directory = Path.GetDirectoryName(tempPath);
+
+                if (!string.IsNullOrEmpty(directory))
+                {
+                    Directory.CreateDirectory(directory);
+
+                }
+
+                await File.WriteAllBytesAsync(tempPath, cleanedBytes, cancellationToken); 
+
+            }
+            else
+            {
+                _logger.LogInformation("No title row, using file as-is");
+                
+                tempPath = Path.Combine(Path.GetTempPath(), "council-spending", $"bexley-{month}-{year}.csv");
+                var directory = Path.GetDirectoryName(tempPath);
+                if (!string.IsNullOrEmpty(directory))
+                {
+                    Directory.CreateDirectory(directory);
+                }
+
+                await File.WriteAllBytesAsync(tempPath, fileBytes, cancellationToken);
+            }
 
             _logger.LogInformation("Downloaded to: {Path}", tempPath);
 

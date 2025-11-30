@@ -60,6 +60,7 @@ public static class DependencyInjection
         services.AddScoped<ICouncilScraperService, BexleyScraperService>();
         services.AddScoped<ICouncilScraperService, BrentScraperService>();
         services.AddScoped<ICouncilScraperService, BromleyScraperService>();
+        services.AddScoped<ICouncilScraperService, CamdenScraperService>();
 
 
 

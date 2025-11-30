@@ -31,6 +31,9 @@ export default function AdminNav() {
             >
               Schemas
             </Link>
+            <Link href="/dashboard/background-scraping" className="text-brand-gray-400 hover:text-brand-blue-400 transition-colors">
+                    Schedule
+            </Link>
             <Link 
               href="/dashboard/councils" 
               className={pathname.startsWith('/dashboard/councils')

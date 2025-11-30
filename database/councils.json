@@ -454,6 +454,128 @@
                     "isPurposeField": false
                 }
             ]
+        },
+        {
+            "slug": "camden",
+            "displayName": "Camden",
+            "websiteUrl": "https://opendata.camden.gov.uk/Finance/Camden-Council-Spend-Over-500-GBP/3ixw-qvb8/data_preview",
+            "population": 330000,
+            "fileFormat": "Csv",
+            "temporalPattern": "Monthly",
+            "accessPattern": "ExternalApi",
+            "schemas": [
+                {
+                    "columnName": "payment_date",
+                    "displayName": "Payment Date",
+                    "columnType": "date",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": true,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "beneficiary_name",
+                    "displayName": "Beneficiary Name",
+                    "columnType": "text",
+                    "isVendorField": true,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "amount_gbp",
+                    "displayName": "Amount (GBP)",
+                    "columnType": "decimal",
+                    "isVendorField": false,
+                    "isAmountField": true,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "purpose",
+                    "displayName": "Purpose",
+                    "columnType": "text",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": true
+                },
+                {
+                    "columnName": "organisational_unit",
+                    "displayName": "Organisational Unit",
+                    "columnType": "text",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": true,
+                    "isPurposeField": false
+                }
+            ]
+        },
+        {
+            "slug": "croydon",
+            "displayName": "Croydon",
+            "websiteUrl": "https://www.croydon.gov.uk/democracy/budgets-and-spending/council-spending-over-500",
+            "population": 380000,
+            "fileFormat": "Xlsx",
+            "temporalPattern": "Monthly",
+            "accessPattern": "DirectDownload",
+            "schemas": [
+                {
+                    "columnName": "Payment Date",
+                    "displayName": "Payment Date",
+                    "columnType": "date",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": true,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "Vendor Name",
+                    "displayName": "Vendor Name",
+                    "columnType": "text",
+                    "isVendorField": true,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "Amount",
+                    "displayName": "Amount",
+                    "columnType": "number",
+                    "isVendorField": false,
+                    "isAmountField": true,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "Cost Centre Description",
+                    "displayName": "Cost Centre Description",
+                    "columnType": "text",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": true,
+                    "isPurposeField": false
+                },
+                {
+                    "columnName": "Subjective Description",
+                    "displayName": "Subjective Description",
+                    "columnType": "text",
+                    "isVendorField": false,
+                    "isAmountField": false,
+                    "isDateField": false,
+                    "isCategoryField": false,
+                    "isPurposeField": true
+                }
+            ]
         }
     ]
 }

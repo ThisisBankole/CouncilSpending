@@ -229,12 +229,18 @@ public class ProcessScrapedFileCommandHandler
                         : null;
 
                     // Skip empty rows
-                    if (string.IsNullOrWhiteSpace(vendorName))
+                    var hasAnyData = row.Values.Any(v => !string.IsNullOrWhiteSpace(v));
+                    if (!hasAnyData)
                     {
-                        var rowSummary = string.Join(", ", row.Select(kvp => $"{kvp.Key}={kvp.Value}"));
-                        _logger.LogWarning("Skipping row with empty vendor name. Row data: {RowData}", rowSummary);
+                        _logger.LogDebug("Skipping completely empty row");
                         skippedCount++;
                         continue;
+                    }
+
+                    if (string.IsNullOrWhiteSpace(vendorName))
+                    {
+                        vendorName = "NO VENDOR DATA AVAILABLE";
+                        _logger.LogDebug("Row has no vendor name, using placeholder");
                     }
 
 
@@ -437,6 +443,13 @@ public class ProcessScrapedFileCommandHandler
         }
 
         var trimmed = dateString.Trim();
+
+        trimmed = System.Text.RegularExpressions.Regex.Replace(
+            trimmed, 
+            @"\bSep\b", 
+            "Sept", 
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
         
         _logger.LogInformation("Attempting to parse date: '{DateString}'", trimmed);
 
@@ -495,7 +508,7 @@ public class ProcessScrapedFileCommandHandler
             }
         }
 
-        var isoFormats = new[] { "yyyy-MM-dd", "yyyy/MM/dd", "yyyyMMdd" };
+        var isoFormats = new[] { "yyyy-MM-ddTHH:mm:ss.fff", "yyyy-MM-dd", "yyyy/MM/dd", "yyyyMMdd"  };
         
         foreach (var format in isoFormats)
         {

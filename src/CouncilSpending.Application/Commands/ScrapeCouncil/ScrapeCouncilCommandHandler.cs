@@ -5,6 +5,7 @@ using CouncilSpending.Domain.Repositories;
 using CouncilSpending.Domain.Entities;
 using CouncilSpending.Domain.ValueObjects;
 using CouncilSpending.Domain.Enums;
+using System.Net.Http.Json;
 
 namespace CouncilSpending.Application.Commands.ScrapeCouncil;
 
@@ -43,7 +44,7 @@ public class ScrapeCouncilCommandHandler
                 request.Month,
                 request.Year);
 
-            // Get council from database
+           
             var council = await _councilRepository.GetBySlugAsync(
                 request.CouncilSlug, 
                 cancellationToken);
@@ -55,6 +56,49 @@ public class ScrapeCouncilCommandHandler
                     Success = false,
                     Message = $"Council '{request.CouncilSlug}' not found"
                 };
+            }
+
+            if (council.Slug == "barking-and-dagenham")
+            {
+                _logger.LogInformation("Delegating scrape to homelab for {Council}", council.Slug);
+            
+                try
+                {
+                    using var httpClient = new HttpClient();
+                    var response = await httpClient.PostAsJsonAsync(
+                        "https://scraper.arrakis.house/api/scrape/barking-and-dagenham",
+                        new { CouncilId = council.Id, Month = request.Month, Year = request.Year },
+                        cancellationToken);
+                    
+                    if (response.IsSuccessStatusCode)
+                    {
+                        _logger.LogInformation("Homelab scraper completed successfully");
+                        return new ScrapeCouncilResult
+                        {
+                            Success = true,
+                            Message = "Delegated to homelab scraper successfully"
+                        };
+                    }
+                    else
+                    {
+                        var error = await response.Content.ReadAsStringAsync(cancellationToken);
+                        _logger.LogError("Homelab scraper failed: {Error}", error);
+                        return new ScrapeCouncilResult
+                        {
+                            Success = false,
+                            Message = $"Homelab scraper failed: {error}"
+                        };
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Error calling homelab scraper");
+                    return new ScrapeCouncilResult
+                    {
+                        Success = false,
+                        Message = $"Error calling homelab scraper: {ex.Message}"
+                    };
+                }
             }
 
             // Find scraper that can handle this council
@@ -87,7 +131,10 @@ public class ScrapeCouncilCommandHandler
             var fileBytes = await File.ReadAllBytesAsync(localFilePath, cancellationToken);
             
             // Create file metadata
-            var fileName = $"{request.Month}-{request.Year}.{GetFileExtension(council.FileFormat)}";
+            var fileName = council.TemporalPattern == TemporalPattern.Quarterly 
+                ? $"{GetQuarterFromMonth(request.Month).ToLower()}-{request.Year}.{GetFileExtension(council.FileFormat)}"
+                : $"{request.Month}-{request.Year}.{GetFileExtension(council.FileFormat)}";
+                
             var metadata = FileMetadata.Create(
                 fileName,
                 fileBytes,
@@ -190,6 +237,19 @@ public class ScrapeCouncilCommandHandler
                 Message = $"Error: {ex.Message}"
             };
         }
+    }
+
+
+    private string GetQuarterFromMonth(string month)
+    {
+        return month.ToLower() switch
+        {
+            "january" or "february" or "march" => "Q4",
+            "april" or "may" or "june" => "Q1",
+            "july" or "august" or "september" => "Q2",
+            "october" or "november" or "december" => "Q3",
+            _ => "Q1"
+        };
     }
 
     private string GetFileExtension(Domain.Enums.FileFormat format)
