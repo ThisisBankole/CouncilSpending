@@ -78,4 +78,13 @@ public class ScrapedFileRepository : IScrapedFileRepository
         return await _context.ScrapedFiles
             .AnyAsync(f => f.Metadata.FileHash == fileHash, cancellationToken);
     }
+    public async Task<DateTime?> GetLatestCoverageEndAsync(int councilId, CancellationToken cancellationToken = default)
+    {
+        var latestFile = await _context.ScrapedFiles
+            .Where(f => f.CouncilId == councilId && f.Status == ProcessingStatus.Completed)
+            .OrderByDescending(f => f.TemporalCoverage.End)
+            .FirstOrDefaultAsync(cancellationToken);
+        
+        return latestFile?.TemporalCoverage.End;
+    }
 }

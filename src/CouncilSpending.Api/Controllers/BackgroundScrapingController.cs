@@ -5,7 +5,9 @@ using CouncilSpending.Infrastructure.Persistence;
 using CouncilSpending.Domain.Repositories;
 using MediatR;
 using CouncilSpending.Domain.Enums;
+using CouncilSpending.Domain.Services; 
 using CouncilSpending.Application.Commands.ScrapeCouncil;
+using CouncilSpending.Domain.Entities;
 using CouncilSpending.Application.Commands.ProcessScrapedFile;
 
 namespace CouncilSpending.Api.Controllers;
@@ -147,6 +149,18 @@ public class BackgroundScrapingController : ControllerBase
     {
         _logger.LogInformation("Manual background scrape triggered via API");
 
+        var backgroundJobRunRepository = HttpContext.RequestServices.GetRequiredService<IBackgroundJobRunRepository>();
+        var scrapeJobRepository = HttpContext.RequestServices.GetRequiredService<IScrapeJobRepository>();
+        var scrapedFileRepository = HttpContext.RequestServices.GetRequiredService<IScrapedFileRepository>();
+        var progressionService = HttpContext.RequestServices.GetRequiredService<ScrapingProgressionService>();
+        
+        var userId = User.FindFirst("sub")?.Value 
+                    ?? User.FindFirst("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier")?.Value
+                    ?? "manual";
+        
+        var backgroundJobRun = BackgroundJobRun.Create($"manual-{userId}");
+        var runId = await backgroundJobRunRepository.AddAsync(backgroundJobRun);
+        
         var results = new List<object>();
         var councils = await _councilRepository.GetAllAsync();
 
@@ -160,19 +174,75 @@ public class BackgroundScrapingController : ControllerBase
             }
         }
 
+        int successCount = 0;
+        int failCount = 0;
+        var now = DateTime.UtcNow;
+        
         foreach (var council in councils)
         {
             try
             {
-                var (month, year) = request?.Month != null && request?.Year != null
-                    ? (request.Month, request.Year.Value)
-                    : GetMonthAndYearForCouncil(council.TemporalPattern);
+               
+                var latestCoverage = await scrapedFileRepository.GetLatestCoverageEndAsync(council.Id);
+                
+                
+                string month;
+                int year;
+                
+                if (request?.Month != null && request?.Year != null)
+                {
+                    
+                    month = request.Month;
+                    year = request.Year.Value;
+                }
+                else
+                {
+                    
+                    var target = progressionService.DetermineNextTarget(council, latestCoverage, now);
+                    
+                    if (!target.ShouldScrape)
+                    {
+                        
+                        var skippedJob = ScrapeJob.Create(council.Id, target.Month, target.Year, $"manual-{userId}");
+                        skippedJob.SetBackgroundJobRun(runId);
+                        skippedJob.SetDetectionComment(target.Reason);
+                        skippedJob.Start();
+                        skippedJob.Complete(null);
+                        await scrapeJobRepository.AddAsync(skippedJob);
+                        
+                        successCount++;
+                        
+                        results.Add(new
+                        {
+                            council = council.DisplayName,
+                            slug = council.Slug,
+                            month = target.Month,
+                            year = target.Year,
+                            scrapeSuccess = true,
+                            detectionComment = target.Reason,
+                            skipped = true
+                        });
+                        
+                        continue;
+                    }
+                    
+                    month = target.Month;
+                    year = target.Year;
+                }
 
                 _logger.LogInformation(
                     "Processing {Council} for {Month} {Year}",
                     council.DisplayName,
                     month,
                     year);
+
+              
+                var scrapeJob = ScrapeJob.Create(council.Id, month, year, $"manual-{userId}");
+                scrapeJob.SetBackgroundJobRun(runId);
+                await scrapeJobRepository.AddAsync(scrapeJob);
+                
+                scrapeJob.Start();
+                await scrapeJobRepository.UpdateAsync(scrapeJob);
 
                 var scrapeCommand = new ScrapeCouncilCommand
                 {
@@ -183,49 +253,82 @@ public class BackgroundScrapingController : ControllerBase
 
                 var scrapeResult = await _mediator.Send(scrapeCommand);
 
-                var result = new
-                {
-                    council = council.DisplayName,
-                    slug = council.Slug,
-                    month,
-                    year,
-                    scrapeSuccess = scrapeResult.Success,
-                    scrapeMessage = scrapeResult.Message,
-                    fileId = scrapeResult.ScrapedFileId,
-                    processSuccess = (bool?)false,
-                    processMessage = (string?)null
-                };
-
                 if (scrapeResult.Success && scrapeResult.ScrapedFileId > 0)
                 {
+                   
+                    string monthName = char.ToUpper(month[0]) + month.Substring(1);
+                    scrapeJob.SetDetectionComment($"New month detected for {monthName}");
+                    
                     var processCommand = new ProcessScrapedFileCommand(scrapeResult.ScrapedFileId);
                     var processResult = await _mediator.Send(processCommand);
+                    
+                    scrapeJob.Complete(scrapeResult.ScrapedFileId);
+                    await scrapeJobRepository.UpdateAsync(scrapeJob);
+                    
+                    if (processResult.Success) successCount++;
+                    else failCount++;
 
-                    result = result with
+                    results.Add(new
                     {
+                        council = council.DisplayName,
+                        slug = council.Slug,
+                        month,
+                        year,
+                        scrapeSuccess = true,
+                        detectionComment = $"New month detected for {monthName}",
                         processSuccess = processResult.Success,
                         processMessage = processResult.Message
-                    };
+                    });
                 }
+                else
+                {
+                    
+                    scrapeJob.SetDetectionComment($"Data not yet available for {char.ToUpper(month[0]) + month.Substring(1)}");
+                    scrapeJob.Complete(null);
+                    await scrapeJobRepository.UpdateAsync(scrapeJob);
+                    
+                    successCount++;
 
-                results.Add(result);
+                    results.Add(new
+                    {
+                        council = council.DisplayName,
+                        slug = council.Slug,
+                        month,
+                        year,
+                        scrapeSuccess = true,
+                        detectionComment = $"Data not yet available for {char.ToUpper(month[0]) + month.Substring(1)}",
+                        processSuccess = false,
+                        processMessage = scrapeResult.Message
+                    });
+                }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error processing {Council}", council.DisplayName);
+                failCount++;
+                _logger.LogError(ex, "Error processing council: {Council}", council.DisplayName);
+                
                 results.Add(new
                 {
                     council = council.DisplayName,
                     slug = council.Slug,
+                    scrapeSuccess = false,
                     error = ex.Message
                 });
             }
         }
 
+      
+        backgroundJobRun.Complete(councils.Count(), successCount, failCount);
+        await backgroundJobRunRepository.UpdateAsync(backgroundJobRun);
+
         return Ok(new
         {
-            message = "Background scrape completed",
+            message = "Manual scraping completed",
             timestamp = DateTime.UtcNow,
+            runId,
+            totalCouncils = councils.Count(),
+            successful = successCount,
+            failed = failCount,
             results
         });
     }

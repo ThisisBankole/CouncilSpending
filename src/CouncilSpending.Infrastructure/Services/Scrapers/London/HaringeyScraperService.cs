@@ -1,0 +1,249 @@
+using Microsoft.Extensions.Logging;
+using CouncilSpending.Application.Interfaces;
+using HtmlAgilityPack;
+using System.Globalization;
+using CsvHelper;
+using CsvHelper.Configuration;
+
+namespace CouncilSpending.Infrastructure.Services.Scrapers.London;
+
+public class HaringeyScraperService : ICouncilScraperService
+{
+    private readonly ILogger<HaringeyScraperService> _logger;
+    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly IFileParserService _fileParser;
+    private const string BaseUrl = "https://haringey.gov.uk/business/selling-to-council/council-expenditure";
+
+    public HaringeyScraperService(
+        ILogger<HaringeyScraperService> logger,
+        IHttpClientFactory httpClientFactory,
+        IFileParserService fileParser)
+    {
+        _logger = logger;
+        _httpClientFactory = httpClientFactory;
+        _fileParser = fileParser;
+    }
+
+    public bool CanHandle(string councilSlug)
+    {
+        return councilSlug.Equals("haringey", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public async Task<string> ScrapeAsync(
+        string month,
+        int year,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _logger.LogInformation("Scraping Haringey for {Month} {Year}", month, year);
+
+            var quarter = GetQuarter(month);
+            _logger.LogInformation("Month {Month} is in Quarter {Quarter}", month, quarter);
+
+            var downloadUrl = await FindQuarterlyDownloadLink(quarter, year, cancellationToken);
+
+            if (downloadUrl == null)
+                throw new InvalidOperationException($"Could not find quarterly file for Q{quarter} {year}");
+
+            _logger.LogInformation("Found download URL: {Url}", downloadUrl);
+
+            var fileBytes = await DownloadFileAsync(downloadUrl, cancellationToken);
+
+            var fullPath = Path.Combine(Path.GetTempPath(), "council-spending", $"haringey-q{quarter}-{year}.csv");
+            Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
+
+            await File.WriteAllBytesAsync(fullPath, fileBytes, cancellationToken);
+
+            _logger.LogInformation("Downloaded quarterly file to: {Path}", fullPath);
+
+            var monthlyPath = await SplitCsvByMonth(fullPath, month, year, cancellationToken);
+
+            File.Delete(fullPath);
+            _logger.LogInformation("Deleted quarterly file: {Path}", fullPath);
+
+            return monthlyPath;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error scraping Haringey for {Month} {Year}", month, year);
+            throw;
+        }
+    }
+
+    private int GetQuarter(string month)
+    {
+        return month.ToLower() switch
+        {
+            "april" or "may" or "june" => 1,
+            "july" or "august" or "september" => 2,
+            "october" or "november" or "december" => 3,
+            "january" or "february" or "march" => 4,
+            _ => throw new ArgumentException($"Invalid month: {month}")
+        };
+    }
+
+    private async Task<string?> FindQuarterlyDownloadLink(int quarter, int year, CancellationToken cancellationToken)
+    {
+        using var client = _httpClientFactory.CreateClient();
+        client.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
+
+        var response = await client.GetAsync(BaseUrl, cancellationToken);
+        response.EnsureSuccessStatusCode();
+
+        var html = await response.Content.ReadAsStringAsync(cancellationToken);
+        var doc = new HtmlDocument();
+        doc.LoadHtml(html);
+
+        var searchPattern = $"quarter {quarter}";
+        var yearPattern = $"{year}"; 
+        
+        _logger.LogInformation("Searching for: {SearchPattern} {Year}", searchPattern, year);
+
+        var links = doc.DocumentNode.SelectNodes("//a[@href]");
+        if (links == null) return null;
+
+        foreach (var link in links)
+        {
+            var href = link.GetAttributeValue("href", "");
+            var text = link.InnerText.Trim();
+
+            if (text.Contains(searchPattern, StringComparison.OrdinalIgnoreCase) &&
+                text.Contains(yearPattern) &&
+                href.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
+            {
+                var fullUrl = href.StartsWith("http") ? href : $"https://haringey.gov.uk{href}";
+                _logger.LogInformation("Found link: {Text} -> {Url}", text, fullUrl);
+                return fullUrl;
+            }
+        }
+
+        return null;
+    }
+
+    private async Task<string> SplitCsvByMonth(string fullPath, string requestedMonth, int requestedYear, CancellationToken cancellationToken)
+    {
+        _logger.LogInformation("Splitting CSV by month: {Path}", fullPath);
+
+        var allRows = await _fileParser.ParseFileAsync(fullPath, cancellationToken);
+        
+        _logger.LogInformation("Total rows parsed from quarterly CSV: {Count}", allRows.Count);
+
+        var transactionsByMonth = new Dictionary<string, List<Dictionary<string, string>>>();
+
+        foreach (var row in allRows)
+        {
+            var dateStr = row.GetValueOrDefault("Payment date", "").Trim();
+            
+            if (string.IsNullOrWhiteSpace(dateStr))
+            {
+                _logger.LogWarning("Row has empty Payment date column, skipping");
+                continue;
+            }
+            
+            if (DateTime.TryParse(dateStr, new CultureInfo("en-GB"), DateTimeStyles.None, out var date))
+            {
+                var monthKey = date.ToString("yyyy-MM");
+                
+                if (!transactionsByMonth.ContainsKey(monthKey))
+                {
+                    transactionsByMonth[monthKey] = new List<Dictionary<string, string>>();
+                    _logger.LogInformation("Found new month: {MonthKey}", monthKey);
+                }
+                
+                transactionsByMonth[monthKey].Add(row);
+            }
+            else
+            {
+                _logger.LogWarning("Failed to parse date: '{DateStr}'", dateStr);
+            }
+        }
+
+        _logger.LogInformation("Found {MonthCount} months in CSV: {Months}", 
+            transactionsByMonth.Count, 
+            string.Join(", ", transactionsByMonth.Keys.OrderBy(k => k)));
+
+        var targetDate = ParseMonthYear(requestedMonth, requestedYear);
+        var targetMonthKey = targetDate.ToString("yyyy-MM");
+
+        if (!transactionsByMonth.ContainsKey(targetMonthKey))
+        {
+            throw new InvalidOperationException($"No transactions found for {requestedMonth} {requestedYear}. Available months: {string.Join(", ", transactionsByMonth.Keys)}");
+        }
+
+        var monthlyRows = transactionsByMonth[targetMonthKey];
+        _logger.LogInformation("Creating monthly CSV with {Count} transactions for {Month} {Year}", 
+            monthlyRows.Count, requestedMonth, requestedYear);
+
+        var monthlyPath = Path.Combine(Path.GetTempPath(), "council-spending", $"haringey-{requestedMonth}-{requestedYear}.csv");
+        WriteCsv(monthlyPath, monthlyRows);
+
+        _logger.LogInformation("Monthly CSV created: {Path}", monthlyPath);
+
+        return monthlyPath;
+    }
+
+    private void WriteCsv(string filePath, List<Dictionary<string, string>> rows)
+    {
+        if (rows.Count == 0)
+            throw new InvalidOperationException("No rows to write");
+
+        var config = new CsvConfiguration(CultureInfo.InvariantCulture)
+        {
+            HasHeaderRecord = true
+        };
+
+        using var writer = new StreamWriter(filePath);
+        using var csv = new CsvWriter(writer, config);
+
+        var headers = rows[0].Keys.ToList();
+
+        foreach (var header in headers)
+        {
+            csv.WriteField(header);
+        }
+        csv.NextRecord();
+
+        foreach (var row in rows)
+        {
+            foreach (var header in headers)
+            {
+                csv.WriteField(row[header]);
+            }
+            csv.NextRecord();
+        }
+    }
+
+    private DateTime ParseMonthYear(string month, int year)
+    {
+        var monthNumber = month.ToLower() switch
+        {
+            "january" => 1,
+            "february" => 2,
+            "march" => 3,
+            "april" => 4,
+            "may" => 5,
+            "june" => 6,
+            "july" => 7,
+            "august" => 8,
+            "september" => 9,
+            "october" => 10,
+            "november" => 11,
+            "december" => 12,
+            _ => throw new ArgumentException($"Invalid month: {month}")
+        };
+
+        return new DateTime(year, monthNumber, 1);
+    }
+
+    private async Task<byte[]> DownloadFileAsync(string url, CancellationToken cancellationToken)
+    {
+        using var client = _httpClientFactory.CreateClient();
+        client.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
+
+        var response = await client.GetAsync(url, cancellationToken);
+        response.EnsureSuccessStatusCode();
+
+        return await response.Content.ReadAsByteArrayAsync(cancellationToken);
+    }
+}

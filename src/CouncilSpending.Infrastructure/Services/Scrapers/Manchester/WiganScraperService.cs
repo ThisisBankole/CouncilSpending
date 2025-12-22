@@ -13,9 +13,9 @@ public class WiganScraperService : ICouncilScraperService
     private readonly IFileParserService _fileParser;
     private const string BaseUrlTemplate = "https://www.wigan.gov.uk/Docs/PDF/Council/Data-Protection-FOI/Open-Data/Open-Data-{0}/Open-Data-M{1:D2}-{2}-{3}-Creditor-Payments-CSV.csv";
     private const string Alternate1UrlTemplate = "https://www.wigan.gov.uk/Docs/PDF/Council/Data-Protection-FOI/Open-Data/Open-Data-{0}/Open-Data-M{1:D2}-{2}-{3}-Creditor-Payments.csv";
-    private const string Alternate2UrlTemplate = "https://www.wigan.gov.uk/Docs/PDF/Council/Data-Protection-FOI/Open-Data/Open-Data-{0}/{1}-{2}-Creditor-Payments-CSV.csv"; // For 2023-24 style
-    private const string Alternate3UrlTemplate = "https://www.wigan.gov.uk/Docs/PDF/Council/Data-Protection-FOI/Open-Data/Open-Data-{0}/Open-Data-{1}-{2}-Creditor-Payments.csv"; // For 2022-23 style
-    private const string Alternate4UrlTemplate = "https://www.wigan.gov.uk/Docs/PDF/Council/Data-Protection-FOI/Open-Data/Opendata{0}/Open-Data-Full-Year-{0}-Creditor-Payments.csv"; // For 2021-22 style
+    private const string Alternate2UrlTemplate = "https://www.wigan.gov.uk/Docs/PDF/Council/Data-Protection-FOI/Open-Data/Open-Data-{0}/{1}-{2}-Creditor-Payments-CSV.csv"; 
+    private const string Alternate3UrlTemplate = "https://www.wigan.gov.uk/Docs/PDF/Council/Data-Protection-FOI/Open-Data/Open-Data-{0}/Open-Data-{1}-{2}-Creditor-Payments.csv"; 
+    private const string Alternate4UrlTemplate = "https://www.wigan.gov.uk/Docs/PDF/Council/Data-Protection-FOI/Open-Data/Opendata{0}/Open-Data-Full-Year-{0}-Creditor-Payments.csv"; 
 
     public WiganScraperService(
         ILogger<WiganScraperService> logger,
@@ -32,7 +32,7 @@ public class WiganScraperService : ICouncilScraperService
         return councilSlug.Equals("wigan", StringComparison.OrdinalIgnoreCase);
     }
 
-  public async Task<string> ScrapeAsync(
+    public async Task<string> ScrapeAsync(
     string month,
     int year,
     CancellationToken cancellationToken = default)
@@ -41,90 +41,73 @@ public class WiganScraperService : ICouncilScraperService
         {
             _logger.LogInformation("Starting Wigan scrape for {Month} {Year}", month, year);
 
-         
+
             var requestedDate = ParseMonthYear(month, year);
-   
-            var (fyYear, monthNum) = GetFinancialYearMonth(requestedDate);
-            
-         
+
+          
             var currentDate = DateTime.Now;
-            var (currentFyYear, currentMonthNum) = GetFinancialYearMonth(currentDate);
-            
-            int latestMonthNum;
-            int latestYear;
-            string latestMonthName;
-            
-            if (fyYear == currentFyYear)
-            {
-            
-                latestMonthNum = currentMonthNum;
-                latestYear = currentDate.Month >= 4 ? currentDate.Year : currentDate.Year - 1;
-                latestMonthName = GetAbbreviatedMonth(currentDate.Month);
-            }
-            else
-            {
-         
-                latestMonthNum = 12;
-                latestYear = fyYear + 1; 
-                latestMonthName = "Mar";
-            }
-            
-            var fyString = $"{fyYear}-{(fyYear + 1).ToString().Substring(2)}";
-            var fyStringAlt = $"{fyYear}";
-            var fyStringNoHyphen = $"{fyYear}{(fyYear + 1).ToString().Substring(2)}"; 
-            
-         
-            var urlsToTry = new List<string>
-            {
-                
-                string.Format(BaseUrlTemplate, fyString, latestMonthNum, latestMonthName, latestYear),
-                string.Format(Alternate1UrlTemplate, fyString, latestMonthNum, latestMonthName, latestYear),
-                
-              
-                string.Format(Alternate2UrlTemplate, fyStringAlt, latestMonthName, latestYear),
-                
-           
-                string.Format(Alternate3UrlTemplate, fyString, latestMonthName, latestYear),
-                
-             
-                string.Format(Alternate4UrlTemplate, fyString)
-            };
-
-            _logger.LogInformation("Wigan: Requesting {Month} {Year}, will try {Count} URL patterns for FY {FY}", 
-                month, year, urlsToTry.Count, fyString);
-
             string? fullCsvPath = null;
             HttpRequestException? lastException = null;
 
-         
-            foreach (var url in urlsToTry)
+            for (int monthsBack = 0; monthsBack <= 2; monthsBack++)
             {
-                try
+                var tryDate = currentDate.AddMonths(-monthsBack);
+                var (fyYear, tryMonthNum) = GetFinancialYearMonth(tryDate);
+                
+                var fyString = $"{fyYear}-{(fyYear + 1).ToString().Substring(2)}";
+                var tryMonthName = GetAbbreviatedMonth(tryDate.Month);
+                var tryYear = tryDate.Year;
+     
+                var urlsToTry = new List<string>
                 {
-                    _logger.LogInformation("Trying URL: {Url}", url);
-                    fullCsvPath = await DownloadFileAsync(url, month, year, cancellationToken);
-                    _logger.LogInformation("Successfully downloaded from: {Url}", url);
-                    break; 
+                    string.Format(BaseUrlTemplate, fyString, tryMonthNum, tryMonthName, tryYear),
+                    string.Format(Alternate1UrlTemplate, fyString, tryMonthNum, tryMonthName, tryYear),
+                    string.Format(Alternate2UrlTemplate, fyYear.ToString(), tryMonthName, tryYear),
+                    string.Format(Alternate3UrlTemplate, fyString, tryMonthName, tryYear),
+                    string.Format(Alternate4UrlTemplate, fyString)
+                };
+
+                _logger.LogInformation(
+                    "Wigan: Trying M{MonthNum:D2}-{MonthName}-{Year} (attempt {Attempt} of 3)", 
+                    tryMonthNum, tryMonthName, tryYear, monthsBack + 1);
+
+                // Try each URL pattern for this month
+                foreach (var url in urlsToTry)
+                {
+                    try
+                    {
+                        _logger.LogDebug("Trying URL: {Url}", url);
+                        fullCsvPath = await DownloadFileAsync(url, month, year, cancellationToken);
+                        _logger.LogInformation("Successfully downloaded from: {Url}", url);
+                        break;
+                    }
+                    catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+                    {
+                        lastException = ex;
+                        continue;
+                    }
                 }
-                catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+                
+                // If we found the file, stop trying
+                if (fullCsvPath != null)
                 {
-                    _logger.LogDebug("URL not found (404): {Url}", url);
-                    lastException = ex;
-                    continue;
+                    _logger.LogInformation("Found latest Wigan file: M{MonthNum:D2}-{MonthName}-{Year}", 
+                        tryMonthNum, tryMonthName, tryYear);
+                    break;
                 }
             }
 
             if (fullCsvPath == null)
             {
                 throw new InvalidOperationException(
-                    $"Could not find Wigan data file for {month} {year} (FY {fyString}). Tried {urlsToTry.Count} URL patterns.",
+                    $"Could not find any Wigan data file. Tried current month and 2 months back. Latest file may not be published yet.",
                     lastException);
             }
 
-         
+            // Extract the requested month from the cumulative file
             var monthlyCsvPath = await SplitCsvByMonth(fullCsvPath, month, year, cancellationToken);
 
-          
+            // Clean up full CSV
             File.Delete(fullCsvPath);
             _logger.LogInformation("Deleted full CSV file: {Path}", fullCsvPath);
 
@@ -144,7 +127,6 @@ public class WiganScraperService : ICouncilScraperService
         var allRows = await _fileParser.ParseFileAsync(fullCsvPath, cancellationToken);
         
         _logger.LogInformation("Total rows parsed from full CSV: {Count}", allRows.Count);
-
 
         var transactionsByMonth = new Dictionary<string, List<Dictionary<string, string>>>();
         var ukCulture = new System.Globalization.CultureInfo("en-GB");
@@ -191,7 +173,10 @@ public class WiganScraperService : ICouncilScraperService
 
         if (!transactionsByMonth.ContainsKey(targetMonthKey))
         {
-            throw new InvalidOperationException($"No transactions found for {requestedMonth} {requestedYear}. Available months: {string.Join(", ", transactionsByMonth.Keys)}");
+            throw new InvalidOperationException(
+                $"No transactions found for {requestedMonth} {requestedYear}. " +
+                $"The latest Wigan file contains data for: {string.Join(", ", transactionsByMonth.Keys)}. " +
+                $"Requested month may not be published yet.");
         }
 
         var monthlyRows = transactionsByMonth[targetMonthKey];
@@ -242,40 +227,38 @@ public class WiganScraperService : ICouncilScraperService
         }
     }
 
-    private string GetAbbreviatedMonth(int monthNumber)
+    private string GetAbbreviatedMonth(int calendarMonthNumber)
     {
-        return monthNumber switch
+        return calendarMonthNumber switch
         {
             1 => "Jan",
             2 => "Feb",
             3 => "Mar",
-            4 => "April",
+            4 => "Apr",
             5 => "May",
-            6 => "June",
-            7 => "July",
+            6 => "Jun",
+            7 => "Jul",
             8 => "Aug",
-            9 => "Sept",
+            9 => "Sep",
             10 => "Oct",
             11 => "Nov",
             12 => "Dec",
-            _ => throw new ArgumentException($"Invalid month number: {monthNumber}")
+            _ => throw new ArgumentException($"Invalid calendar month number: {calendarMonthNumber}")
         };
     }
 
     private (int fyYear, int monthNum) GetFinancialYearMonth(DateTime date)
     {
-        // UK financial year: April 1 - March 31
-        // April 2025 = FY 2025-26, Month 1
-        // September 2025 = FY 2025-26, Month 6
-        // March 2026 = FY 2025-26, Month 12
+        // Wigan uses April-March financial year
+        // M01 = April, M02 = May, ... M09 = December, M10 = January, M11 = February, M12 = March
         
         int fyYear;
         int monthNum;
 
-        if (date.Month >= 4) // April onwards
+        if (date.Month >= 4) // April-December
         {
             fyYear = date.Year;
-            monthNum = date.Month - 3; // April=1, May=2, etc
+            monthNum = date.Month - 3; // April=1, May=2, ... Dec=9
         }
         else // Jan-March
         {

@@ -68,6 +68,8 @@ public class FileParserService : IFileParserService
     string filePath, 
     CancellationToken cancellationToken = default)
     {
+        Console.WriteLine($"[PARSER DEBUG] Starting ParseXlsxAsync for {filePath}");
+        Console.WriteLine($"[PARSER DEBUG] Using NEW while loop approach");
         if (!File.Exists(filePath))
         {
             throw new FileNotFoundException($"XLSX file not found: {filePath}");
@@ -82,18 +84,16 @@ public class FileParserService : IFileParserService
             throw new InvalidOperationException("Excel file has no worksheets");
         }
 
-        
         foreach (var worksheet in package.Workbook.Worksheets)
         {
-            var rowCount = worksheet.Dimension?.Rows ?? 0;
             var colCount = worksheet.Dimension?.Columns ?? 0;
 
-            if (rowCount < 2 || colCount == 0)
+            if (colCount == 0)
             {
                 continue; 
             }
 
-          
+            // Read headers
             var headers = new List<string>();
             for (int col = 1; col <= colCount; col++)
             {
@@ -101,10 +101,11 @@ public class FileParserService : IFileParserService
                 headers.Add(headerValue);
             }
 
-            
+            // Check if this sheet has data columns
             var hasDataColumns = headers.Any(h => 
                 h.Contains("supplier", StringComparison.OrdinalIgnoreCase) ||
                 h.Contains("vendor", StringComparison.OrdinalIgnoreCase) ||
+                h.Contains("beneficiary", StringComparison.OrdinalIgnoreCase) ||
                 h.Contains("amount", StringComparison.OrdinalIgnoreCase) ||
                 h.Contains("date", StringComparison.OrdinalIgnoreCase));
 
@@ -113,9 +114,37 @@ public class FileParserService : IFileParserService
                 continue; 
             }
 
-            
-            for (int row = 2; row <= rowCount; row++)
+            // Ignore Dimension completely - read row by row until we find 100 consecutive empty rows
+            int row = 2;
+            int consecutiveEmptyRows = 0;
+            int maxEmptyRows = 100; // Stop after 100 empty rows in a row
+
+            while (consecutiveEmptyRows < maxEmptyRows && row < 1000000) // Safety limit
             {
+             
+               // Check if entire row is empty
+                bool rowIsEmpty = true;
+                for (int col = 1; col <= colCount; col++)
+                {
+                    var cellValue = worksheet.Cells[row, col].Value; // Changed from .Text
+                    if (cellValue != null && !string.IsNullOrWhiteSpace(cellValue.ToString()))
+                    {
+                        rowIsEmpty = false;
+                        break;
+                    }
+                }
+
+                if (rowIsEmpty)
+                {
+                    consecutiveEmptyRows++;
+                    row++;
+                    continue;
+                }
+
+                // Reset empty counter - found data
+                consecutiveEmptyRows = 0;
+
+                // Read this row
                 var rowDict = new Dictionary<string, string>();
 
                 for (int col = 1; col <= colCount; col++)
@@ -132,13 +161,13 @@ public class FileParserService : IFileParserService
                         var cellValue = cell.Text?.Trim() ?? string.Empty;
                         rowDict[header] = cellValue;
                     }
-                    
                 }
 
                 rows.Add(rowDict);
+                row++;
             }
 
-     
+            // Found data in this sheet, stop checking other sheets
             if (rows.Count > 0)
             {
                 break;
@@ -147,8 +176,6 @@ public class FileParserService : IFileParserService
 
         return await Task.FromResult(rows);
     }
-
-
     public async Task<List<Dictionary<string, string>>> ParseFileAsync(
         string filePath,
         CancellationToken cancellationToken = default)

@@ -6,6 +6,7 @@ namespace CouncilSpending.Domain.Repositories;
 public interface IScrapedFileRepository
 {
     Task<ScrapedFile?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
+
     Task<ScrapedFile?> GetByFileHashAsync(
         string fileHash, 
         CancellationToken cancellationToken = default);
@@ -20,4 +21,5 @@ public interface IScrapedFileRepository
     Task AddAsync(ScrapedFile file, CancellationToken cancellationToken = default);
     Task UpdateAsync(ScrapedFile file, CancellationToken cancellationToken = default);
     Task<bool> ExistsByHashAsync(string fileHash, CancellationToken cancellationToken = default);
+    Task<DateTime?> GetLatestCoverageEndAsync(int councilId, CancellationToken cancellationToken = default);
 }

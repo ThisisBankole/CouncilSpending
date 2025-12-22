@@ -23,6 +23,60 @@ namespace CouncilSpending.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("CouncilSpending.Domain.Entities.BackgroundJobRun", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("FailedCouncils")
+                        .HasColumnType("integer")
+                        .HasColumnName("failed_councils");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("status");
+
+                    b.Property<int>("SuccessfulCouncils")
+                        .HasColumnType("integer")
+                        .HasColumnName("successful_councils");
+
+                    b.Property<int>("TotalCouncils")
+                        .HasColumnType("integer")
+                        .HasColumnName("total_councils");
+
+                    b.Property<string>("TriggeredBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("triggered_by");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("background_job_runs", (string)null);
+                });
+
             modelBuilder.Entity("CouncilSpending.Domain.Entities.Council", b =>
                 {
                     b.Property<int>("Id")
@@ -162,6 +216,10 @@ namespace CouncilSpending.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("BackgroundJobRunId")
+                        .HasColumnType("integer")
+                        .HasColumnName("background_job_run_id");
+
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("completed_at");
@@ -173,6 +231,11 @@ namespace CouncilSpending.Infrastructure.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
+
+                    b.Property<string>("DetectionComment")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("detection_comment");
 
                     b.Property<string>("ErrorMessage")
                         .HasColumnType("text")
@@ -209,6 +272,8 @@ namespace CouncilSpending.Infrastructure.Migrations
                         .HasColumnName("year");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BackgroundJobRunId");
 
                     b.HasIndex("CouncilId");
 
@@ -368,6 +433,11 @@ namespace CouncilSpending.Infrastructure.Migrations
 
             modelBuilder.Entity("CouncilSpending.Domain.Entities.ScrapeJob", b =>
                 {
+                    b.HasOne("CouncilSpending.Domain.Entities.BackgroundJobRun", "BackgroundJobRun")
+                        .WithMany("ScrapeJobs")
+                        .HasForeignKey("BackgroundJobRunId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("CouncilSpending.Domain.Entities.Council", "Council")
                         .WithMany()
                         .HasForeignKey("CouncilId")
@@ -377,6 +447,8 @@ namespace CouncilSpending.Infrastructure.Migrations
                     b.HasOne("CouncilSpending.Domain.Entities.ScrapedFile", "File")
                         .WithMany()
                         .HasForeignKey("FileId");
+
+                    b.Navigation("BackgroundJobRun");
 
                     b.Navigation("Council");
 
@@ -504,6 +576,11 @@ namespace CouncilSpending.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("ScrapedFile");
+                });
+
+            modelBuilder.Entity("CouncilSpending.Domain.Entities.BackgroundJobRun", b =>
+                {
+                    b.Navigation("ScrapeJobs");
                 });
 
             modelBuilder.Entity("CouncilSpending.Domain.Entities.Council", b =>

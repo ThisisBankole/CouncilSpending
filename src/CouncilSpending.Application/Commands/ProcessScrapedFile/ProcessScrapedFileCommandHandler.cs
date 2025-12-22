@@ -408,6 +408,8 @@ public class ProcessScrapedFileCommandHandler
         _logger.LogInformation("ParseAmount received: '{RawAmount}'", amountString);
 
         var cleaned = amountString
+            .Replace("¬£", "")
+            .Replace("Â", "") 
             .Replace("£", "")
             .Replace("$", "")
             .Replace("€", "")

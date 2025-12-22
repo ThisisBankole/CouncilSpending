@@ -17,6 +17,7 @@ public class SpendingDbContext : DbContext
     public DbSet<Transaction> Transactions => Set<Transaction>();
     public DbSet<ScrapedFile> ScrapedFiles => Set<ScrapedFile>();
     public DbSet<ScrapeJob> ScrapeJobs => Set<ScrapeJob>();
+    public DbSet<BackgroundJobRun> BackgroundJobRuns => Set<BackgroundJobRun>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -76,6 +77,59 @@ public class SpendingDbContext : DbContext
             entity.HasOne(e => e.File)
                 .WithMany()
                 .HasForeignKey(e => e.FileId);
+
+            entity.Property(e => e.BackgroundJobRunId)
+                .HasColumnName("background_job_run_id");
+
+            entity.Property(e => e.DetectionComment)
+                .HasMaxLength(500)
+                .HasColumnName("detection_comment");
+        });
+
+        modelBuilder.Entity<BackgroundJobRun>(entity =>
+        {
+            entity.ToTable("background_job_runs");
+            
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            
+            entity.Property(e => e.StartedAt)
+                .IsRequired()
+                .HasColumnName("started_at");
+            
+            entity.Property(e => e.CompletedAt)
+                .HasColumnName("completed_at");
+            
+            entity.Property(e => e.Status)
+                .IsRequired()
+                .HasMaxLength(50)
+                .HasColumnName("status");
+            
+            entity.Property(e => e.TotalCouncils)
+                .HasColumnName("total_councils");
+            
+            entity.Property(e => e.SuccessfulCouncils)
+                .HasColumnName("successful_councils");
+            
+            entity.Property(e => e.FailedCouncils)
+                .HasColumnName("failed_councils");
+            
+            entity.Property(e => e.TriggeredBy)
+                .IsRequired()
+                .HasMaxLength(100)
+                .HasColumnName("triggered_by");
+            
+            entity.Property(e => e.CreatedAt)
+                .IsRequired()
+                .HasColumnName("created_at");
+            
+            entity.Property(e => e.UpdatedAt)
+                .HasColumnName("updated_at");
+            
+            entity.HasMany(e => e.ScrapeJobs)
+                .WithOne(j => j.BackgroundJobRun)
+                .HasForeignKey(j => j.BackgroundJobRunId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
     }
 }
