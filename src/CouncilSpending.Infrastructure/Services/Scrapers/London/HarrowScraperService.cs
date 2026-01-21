@@ -128,11 +128,16 @@ public class HarrowScraperService : ICouncilScraperService
 
             var text = headingSpan.InnerText.Trim();
 
-            // Must contain "Council Spend" (not "Purchase Card Spend")
+            var typeMetaItem = link.SelectSingleNode(".//li[contains(@class, 'download__meta--type')]");
+            var fileType = typeMetaItem?.InnerText.Trim();
+
+            _logger.LogInformation("Checking link: '{Text}', Type: {Type}", text, fileType);
+
+         
             if (text.StartsWith("Council Spend", StringComparison.OrdinalIgnoreCase) &&
                 text.Contains(quarterText, StringComparison.OrdinalIgnoreCase) &&
-                text.Contains(year.ToString()) &&
-                text.Contains("XLSX", StringComparison.OrdinalIgnoreCase))
+                text.Contains(year.ToString()) && 
+                fileType == "XLSX")
             {
                 var fullUrl = href.StartsWith("http") ? href : $"https://www.harrow.gov.uk{href}";
                 _logger.LogInformation("Found link: {Text} -> {Url}", text, fullUrl);
@@ -315,6 +320,10 @@ public class HarrowScraperService : ICouncilScraperService
         client.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
 
         var response = await client.GetAsync(url, cancellationToken);
+        _logger.LogInformation("Download response: Status={Status}, ContentType={ContentType}, Length={Length}",
+        response.StatusCode,
+        response.Content.Headers.ContentType,
+        response.Content.Headers.ContentLength);
         response.EnsureSuccessStatusCode();
 
         return await response.Content.ReadAsByteArrayAsync(cancellationToken);

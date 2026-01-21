@@ -12,7 +12,7 @@ public class TraffordScraperService : ICouncilScraperService
     private readonly ILogger<TraffordScraperService> _logger;
     private readonly HttpClient _httpClient;
     private readonly IFileParserService _fileParser;
-    private const string BaseUrl = "https://www.trafford.gov.uk/about-your-council/open-data/docs/trafford-supplier-spend-{0}.zip";
+    private const string BaseUrl = "https://legacy.trafford.gov.uk/about-your-council/open-data/docs/trafford-supplier-spend-{0}.zip";
 
     public TraffordScraperService(
         ILogger<TraffordScraperService> logger,
@@ -186,10 +186,10 @@ public class TraffordScraperService : ICouncilScraperService
     }
 
     private async Task<string> DownloadZipAsync(
-        string url,
-        string month,
-        int year,
-        CancellationToken cancellationToken)
+    string url,
+    string month,
+    int year,
+    CancellationToken cancellationToken)
     {
         var tempDir = Path.Combine(Path.GetTempPath(), "council-spending");
         Directory.CreateDirectory(tempDir);
@@ -199,9 +199,24 @@ public class TraffordScraperService : ICouncilScraperService
         _logger.LogInformation("Downloading ZIP from {Url} to {Path}", url, zipPath);
 
         var request = new HttpRequestMessage(HttpMethod.Get, url);
-        request.Headers.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
+        request.Headers.Add("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
+        request.Headers.Add("Accept", "application/zip,application/octet-stream,*/*");
+        request.Headers.Add("Accept-Language", "en-GB,en;q=0.9");
+        request.Headers.Add("Referer", "https://legacy.trafford.gov.uk/");
+        request.Headers.Add("DNT", "1");
+        request.Headers.Add("Connection", "keep-alive");
+        request.Headers.Add("Sec-Fetch-Dest", "document");
+        request.Headers.Add("Sec-Fetch-Mode", "navigate");
+        request.Headers.Add("Sec-Fetch-Site", "same-origin");
 
         var response = await _httpClient.SendAsync(request, cancellationToken);
+
+        // DEBUG: Check what we received
+        _logger.LogInformation("Response status: {Status}, Content-Type: {ContentType}, Length: {Length}", 
+            response.StatusCode, 
+            response.Content.Headers.ContentType,
+            response.Content.Headers.ContentLength);
+
         response.EnsureSuccessStatusCode();
 
         await using var fileStream = File.Create(zipPath);

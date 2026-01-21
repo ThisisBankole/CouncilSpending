@@ -119,7 +119,11 @@ public class HounslowScraperService : ICouncilScraperService
         _logger.LogInformation("Converting Excel to CSV: {XlsxPath} -> {CsvPath}", xlsxPath, csvPath);
         
         using var package = new ExcelPackage(new FileInfo(xlsxPath));
-        var worksheet = package.Workbook.Worksheets[0];
+
+         var worksheet = package.Workbook.Worksheets.Count > 1 
+        ? package.Workbook.Worksheets[1]  
+        : package.Workbook.Worksheets[0];
+
 
         using var writer = new StreamWriter(csvPath);
         using var csv = new CsvWriter(writer, new CsvConfiguration(CultureInfo.InvariantCulture));
@@ -155,10 +159,11 @@ public class HounslowScraperService : ICouncilScraperService
             for (int col = 1; col <= worksheet.Dimension.Columns; col++)
             {
                 var cell = worksheet.Cells[row, col];
-                
-                if (cell.Value is DateTime)
+
+               
+                if (cell.Value is DateTime dateValue)
                 {
-                    csv.WriteField(cell.Text);
+                    csv.WriteField(dateValue.ToString("dd/MM/yyyy"));
                 }
                 else
                 {

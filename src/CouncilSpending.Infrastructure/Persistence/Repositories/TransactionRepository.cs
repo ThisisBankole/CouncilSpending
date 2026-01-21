@@ -134,7 +134,10 @@ public class TransactionRepository : ITransactionRepository
     int page,
     int pageSize)
     {
+        _context.Database.SetCommandTimeout(180);
+
         var query = _context.Transactions
+            .AsNoTracking()
             .Include(t => t.Council)
             .AsQueryable();
         

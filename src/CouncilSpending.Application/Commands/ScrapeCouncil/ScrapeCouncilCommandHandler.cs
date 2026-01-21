@@ -58,7 +58,10 @@ public class ScrapeCouncilCommandHandler
                 };
             }
 
-            if (council.Slug == "barking-and-dagenham")
+            if (council.Slug == "barking-and-dagenham" || 
+                council.Slug == "greenwich" ||
+                council.Slug == "hammersmith-and-fulham" ||
+                council.Slug == "merton" )
             {
                 _logger.LogInformation("Delegating scrape to homelab for {Council}", council.Slug);
             
@@ -66,7 +69,7 @@ public class ScrapeCouncilCommandHandler
                 {
                     using var httpClient = new HttpClient();
                     var response = await httpClient.PostAsJsonAsync(
-                        "https://scraper.arrakis.house/api/scrape/barking-and-dagenham",
+                        $"https://scraper.arrakis.house/api/scrape/{council.Slug}",
                         new { CouncilId = council.Id, Month = request.Month, Year = request.Year },
                         cancellationToken);
                     

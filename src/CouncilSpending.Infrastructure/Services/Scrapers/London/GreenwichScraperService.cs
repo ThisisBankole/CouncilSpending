@@ -87,7 +87,16 @@ public class GreenwichScraperService : ICouncilScraperService
     private async Task<string?> FindQuarterlyDownloadLink(int quarter, int year, CancellationToken cancellationToken)
     {
         using var client = _httpClientFactory.CreateClient();
-        client.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
+        client.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
+        client.DefaultRequestHeaders.Add("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8");
+        client.DefaultRequestHeaders.Add("Accept-Language", "en-GB,en;q=0.9");
+        client.DefaultRequestHeaders.Add("Referer", "https://www.royalgreenwich.gov.uk/");
+        client.DefaultRequestHeaders.Add("DNT", "1");
+        client.DefaultRequestHeaders.Add("Connection", "keep-alive");
+        client.DefaultRequestHeaders.Add("Upgrade-Insecure-Requests", "1");
+        client.DefaultRequestHeaders.Add("Sec-Fetch-Dest", "document");
+        client.DefaultRequestHeaders.Add("Sec-Fetch-Mode", "navigate");
+        client.DefaultRequestHeaders.Add("Sec-Fetch-Site", "none");
 
         var response = await client.GetAsync(BaseUrl, cancellationToken);
         response.EnsureSuccessStatusCode();
@@ -251,7 +260,16 @@ public class GreenwichScraperService : ICouncilScraperService
     private async Task<byte[]> DownloadFileAsync(string url, CancellationToken cancellationToken)
     {
         using var client = _httpClientFactory.CreateClient();
-        client.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
+        client.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
+        client.DefaultRequestHeaders.Add("Accept", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,*/*");
+        client.DefaultRequestHeaders.Add("Accept-Language", "en-GB,en;q=0.9");
+        client.DefaultRequestHeaders.Add("Referer", BaseUrl);
+        client.DefaultRequestHeaders.Add("DNT", "1");
+        client.DefaultRequestHeaders.Add("Connection", "keep-alive");
+        client.DefaultRequestHeaders.Add("Sec-Fetch-Dest", "document");
+        client.DefaultRequestHeaders.Add("Sec-Fetch-Mode", "navigate");
+        client.DefaultRequestHeaders.Add("Sec-Fetch-Site", "same-origin");
+
 
         var response = await client.GetAsync(url, cancellationToken);
         response.EnsureSuccessStatusCode();

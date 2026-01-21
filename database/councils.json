@@ -861,7 +861,7 @@
           "isPurposeField": false
         },
         {
-          "columnName": " Amount £ \n(Ex VAT) ",
+          "columnName": " Amount £ (Ex VAT) ",
           "displayName": "Amount",
           "columnType": "number",
           "isVendorField": false,
@@ -958,7 +958,7 @@
       "displayName": "Harrow",
       "websiteUrl": "https://www.harrow.gov.uk/transparency",
       "population": 260000,
-      "fileFormat": "Xlsx",
+      "fileFormat": "Csv",
       "temporalPattern": "Quarterly",
       "accessPattern": "DirectDownload",
       "schemas": [
@@ -1095,6 +1095,16 @@
           "isPurposeField": false
         },
         {
+          "columnName": "Actual Payment Date",
+          "displayName": "Payment Date",
+          "columnType": "date",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": true,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
           "columnName": "Vendor Name",
           "displayName": "Vendor Name",
           "columnType": "text",
@@ -1106,6 +1116,16 @@
         },
         {
           "columnName": "Distrib Amount SUM",
+          "displayName": "Amount",
+          "columnType": "number",
+          "isVendorField": false,
+          "isAmountField": true,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Amount",
           "displayName": "Amount",
           "columnType": "number",
           "isVendorField": false,
@@ -1249,6 +1269,921 @@
         {
           "columnName": "Spend Type",
           "displayName": "Spend Type",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": true
+        }
+      ]
+    },
+    {
+      "slug": "kingston-upon-thames",
+      "displayName": "Kingston upon Thames",
+      "websiteUrl": "https://www.kingston.gov.uk/your-council/privacy-and-data/local-government-transparency-code/finance",
+      "population": 177000,
+      "fileFormat": "Csv",
+      "temporalPattern": "Monthly",
+      "accessPattern": "DirectDownload",
+      "schemas": [
+        {
+          "columnName": "Date",
+          "displayName": "Date",
+          "columnType": "date",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": true,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Supplier name",
+          "displayName": "Supplier",
+          "columnType": "text",
+          "isVendorField": true,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Amount £ (Excl VAT)",
+          "displayName": "Amount",
+          "columnType": "number",
+          "isVendorField": false,
+          "isAmountField": true,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Supplier Category",
+          "displayName": "Category",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": true,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Expense Type",
+          "displayName": "Expense Type",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": true
+        }
+      ]
+    },
+    {
+      "slug": "lambeth",
+      "displayName": "Lambeth",
+      "websiteUrl": "https://www.lambeth.gov.uk/about-council/transparency-open-data/financial-information/expenditure-over-ps500",
+      "population": 317000,
+      "fileFormat": "Csv",
+      "temporalPattern": "Quarterly",
+      "accessPattern": "DirectDownload",
+      "schemas": [
+        {
+          "columnName": "PAYMENT_DATE",
+          "displayName": "Payment Date",
+          "columnType": "date",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": true,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Supplier Name *******",
+          "displayName": "Supplier",
+          "columnType": "text",
+          "isVendorField": true,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Amount",
+          "displayName": "Amount",
+          "columnType": "number",
+          "isVendorField": false,
+          "isAmountField": true,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Directorate",
+          "displayName": "Directorate",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": true,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Subjective Description",
+          "displayName": "Description",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": true
+        }
+      ]
+    },
+    {
+      "slug": "lewisham",
+      "displayName": "Lewisham",
+      "websiteUrl": "https://lewisham.gov.uk/",
+      "population": 305000,
+      "fileFormat": "Csv",
+      "temporalPattern": "Monthly",
+      "accessPattern": "DirectDownload",
+      "schemas": [
+        {
+          "columnName": "PAYMENT DATE",
+          "displayName": "Payment Date",
+          "columnType": "date",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": true,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "SUPPLIER",
+          "displayName": "Supplier",
+          "columnType": "text",
+          "isVendorField": true,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "£ SPEND (EXCLUDING VAT)",
+          "displayName": "Amount",
+          "columnType": "number",
+          "isVendorField": false,
+          "isAmountField": true,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "SERVICE",
+          "displayName": "Service",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": true,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "DESCRIPTION",
+          "displayName": "Description",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": true
+        }
+      ]
+    },
+    {
+      "slug": "merton",
+      "displayName": "Merton",
+      "websiteUrl": "https://www.merton.gov.uk/",
+      "population": 206000,
+      "fileFormat": "Csv",
+      "temporalPattern": "RollingCumulative",
+      "accessPattern": "DirectDownload",
+      "schemas": [
+        {
+          "columnName": "Payment Date",
+          "displayName": "Payment Date",
+          "columnType": "date",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": true,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Supplier Name",
+          "displayName": "Supplier",
+          "columnType": "text",
+          "isVendorField": true,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Gross Invoice Value",
+          "displayName": "Amount",
+          "columnType": "number",
+          "isVendorField": false,
+          "isAmountField": true,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Directorate",
+          "displayName": "Directorate",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": true,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Purpose of Expenditure",
+          "displayName": "Purpose",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": true
+        }
+      ]
+    },
+    {
+      "slug": "newham",
+      "displayName": "Newham",
+      "websiteUrl": "https://www.newham.gov.uk/",
+      "population": 353000,
+      "fileFormat": "Csv",
+      "temporalPattern": "Monthly",
+      "accessPattern": "DirectDownload",
+      "schemas": [
+        {
+          "columnName": "Transaction Date",
+          "displayName": "Transaction Date",
+          "columnType": "date",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": true,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "BENEFICIARY",
+          "displayName": "Beneficiary",
+          "columnType": "text",
+          "isVendorField": true,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Amount",
+          "displayName": "Amount",
+          "columnType": "number",
+          "isVendorField": false,
+          "isAmountField": true,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Merchant Category",
+          "displayName": "Category",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": true,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Purpose",
+          "displayName": "Purpose",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": true
+        }
+      ]
+    },
+    {
+      "slug": "redbridge",
+      "displayName": "Redbridge",
+      "websiteUrl": "https://data.redbridge.gov.uk/",
+      "population": 305000,
+      "fileFormat": "Csv",
+      "temporalPattern": "Monthly",
+      "accessPattern": "DirectDownload",
+      "schemas": [
+        {
+          "columnName": "Transaction Date",
+          "displayName": "Transaction Date",
+          "columnType": "date",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": true,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Supplier description",
+          "displayName": "Supplier",
+          "columnType": "text",
+          "isVendorField": true,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Amount",
+          "displayName": "Amount",
+          "columnType": "number",
+          "isVendorField": false,
+          "isAmountField": true,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Service",
+          "displayName": "Category",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": true,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Account description",
+          "displayName": "Purpose",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": true
+        }
+      ]
+    },
+    {
+      "slug": "richmond",
+      "displayName": "Richmond",
+      "websiteUrl": "https://www.richmond.gov.uk/",
+      "population": 198000,
+      "fileFormat": "Csv",
+      "temporalPattern": "Monthly",
+      "accessPattern": "DirectDownload",
+      "schemas": [
+        {
+          "columnName": "PAYMENT DATE",
+          "displayName": "Date",
+          "columnType": "date",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": true,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "PAYEE",
+          "displayName": "Supplier",
+          "columnType": "text",
+          "isVendorField": true,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "PAYMENT AMOUNT",
+          "displayName": "Amount",
+          "columnType": "number",
+          "isVendorField": false,
+          "isAmountField": true,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "DIRECTORATE",
+          "displayName": "Category",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": true,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "ACTIVITY",
+          "displayName": "Purpose",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": true
+        }
+      ]
+    },
+    {
+      "slug": "southwark",
+      "displayName": "Southwark",
+      "websiteUrl": "https://www.southwark.gov.uk/",
+      "population": 318000,
+      "fileFormat": "Xlsx",
+      "temporalPattern": "Monthly",
+      "accessPattern": "DirectDownload",
+      "schemas": [
+        {
+          "columnName": "date",
+          "displayName": "Date",
+          "columnType": "date",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": true,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "beneficiary",
+          "displayName": "Supplier",
+          "columnType": "text",
+          "isVendorField": true,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "amount",
+          "displayName": "Amount",
+          "columnType": "number",
+          "isVendorField": false,
+          "isAmountField": true,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "category",
+          "displayName": "Category",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": true,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "summary of purpose",
+          "displayName": "Purpose",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": true
+        }
+      ]
+    },
+    {
+      "slug": "sutton",
+      "displayName": "Sutton",
+      "websiteUrl": "https://www.sutton.gov.uk/",
+      "population": 206000,
+      "fileFormat": "Csv",
+      "temporalPattern": "Monthly",
+      "accessPattern": "DirectDownload",
+      "schemas": [
+        {
+          "columnName": "Date",
+          "displayName": "Date",
+          "columnType": "date",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": true,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Supplier name",
+          "displayName": "Supplier",
+          "columnType": "text",
+          "isVendorField": true,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Amount £ (Excl VAT)",
+          "displayName": "Amount",
+          "columnType": "number",
+          "isVendorField": false,
+          "isAmountField": true,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Supplier Category",
+          "displayName": "Category",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": true,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Expense Type",
+          "displayName": "Purpose",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": true
+        }
+      ]
+    },
+    {
+      "slug": "tower-hamlets",
+      "displayName": "Tower Hamlets",
+      "websiteUrl": "https://www.towerhamlets.gov.uk/",
+      "population": 319000,
+      "fileFormat": "Csv",
+      "temporalPattern": "Monthly",
+      "accessPattern": "DirectDownload",
+      "schemas": [
+        {
+          "columnName": "Payment Date",
+          "displayName": "Date",
+          "columnType": "date",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": true,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Supplier Name",
+          "displayName": "Supplier",
+          "columnType": "text",
+          "isVendorField": true,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Net Amount",
+          "displayName": "Amount",
+          "columnType": "number",
+          "isVendorField": false,
+          "isAmountField": true,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Service",
+          "displayName": "Category",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": true,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Expense Type",
+          "displayName": "Purpose",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": true
+        }
+      ]
+    },
+    {
+      "slug": "waltham-forest",
+      "displayName": "Waltham Forest",
+      "websiteUrl": "https://www.walthamforest.gov.uk/",
+      "population": 276000,
+      "fileFormat": "Xlsx",
+      "temporalPattern": "Monthly",
+      "accessPattern": "DirectDownload",
+      "schemas": [
+        {
+          "columnName": "Payment Date",
+          "displayName": "Date",
+          "columnType": "date",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": true,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Supplier Name",
+          "displayName": "Supplier",
+          "columnType": "text",
+          "isVendorField": true,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Invoice Amount ",
+          "displayName": "Amount",
+          "columnType": "number",
+          "isVendorField": false,
+          "isAmountField": true,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Division",
+          "displayName": "Category",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": true,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Service",
+          "displayName": "Purpose",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": true
+        }
+      ]
+    },
+    {
+      "slug": "wandsworth",
+      "displayName": "Wandsworth",
+      "websiteUrl": "https://www.wandsworth.gov.uk/",
+      "population": 329000,
+      "fileFormat": "Csv",
+      "temporalPattern": "Monthly",
+      "accessPattern": "DirectDownload",
+      "schemas": [
+        {
+          "columnName": "PAYMENT DATE",
+          "displayName": "Date",
+          "columnType": "date",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": true,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "PAYEE",
+          "displayName": "Supplier",
+          "columnType": "text",
+          "isVendorField": true,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "PAYMENT AMOUNT",
+          "displayName": "Amount",
+          "columnType": "number",
+          "isVendorField": false,
+          "isAmountField": true,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "DIRECTORATE",
+          "displayName": "Category",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": true,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "ACTIVITY",
+          "displayName": "Purpose",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": true
+        }
+      ]
+    },
+    {
+      "slug": "westminster",
+      "displayName": "Westminster",
+      "websiteUrl": "https://www.westminster.gov.uk/",
+      "population": 261000,
+      "fileFormat": "Csv",
+      "temporalPattern": "Quarterly",
+      "accessPattern": "DirectDownload",
+      "schemas": [
+        {
+          "columnName": "Posting date",
+          "displayName": "Date",
+          "columnType": "date",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": true,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Supplier Name",
+          "displayName": "Supplier",
+          "columnType": "text",
+          "isVendorField": true,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Amount",
+          "displayName": "Amount",
+          "columnType": "number",
+          "isVendorField": false,
+          "isAmountField": true,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Department",
+          "displayName": "Category",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": true,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Expense type",
+          "displayName": "Purpose",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": true
+        }
+      ]
+    },
+    {
+      "slug": "city-of-london",
+      "displayName": "City of London",
+      "websiteUrl": "https://www.cityoflondon.gov.uk/",
+      "population": 8600,
+      "fileFormat": "Xlsx",
+      "temporalPattern": "Monthly",
+      "accessPattern": "DirectDownload",
+      "schemas": [
+        {
+          "columnName": "Payment Date",
+          "displayName": "Date",
+          "columnType": "date",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": true,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Supplier Name",
+          "displayName": "Supplier",
+          "columnType": "text",
+          "isVendorField": true,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Net Amount",
+          "displayName": "Amount",
+          "columnType": "number",
+          "isVendorField": false,
+          "isAmountField": true,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Department",
+          "displayName": "Category",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": true,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Purpose of Expenditure",
+          "displayName": "Purpose",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": true
+        }
+      ]
+    },
+    {
+      "slug": "gmca",
+      "displayName": "Greater Manchester Combined Authority",
+      "websiteUrl": "https://www.greatermanchester-ca.gov.uk/",
+      "population": 2800000,
+      "fileFormat": "Csv",
+      "temporalPattern": "Quarterly",
+      "accessPattern": "DirectDownload",
+      "schemas": [
+        {
+          "columnName": "Transaction Date",
+          "displayName": "Date",
+          "columnType": "date",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": true,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Beneficiary",
+          "displayName": "Supplier",
+          "columnType": "text",
+          "isVendorField": true,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Amount",
+          "displayName": "Amount",
+          "columnType": "number",
+          "isVendorField": false,
+          "isAmountField": true,
+          "isDateField": false,
+          "isCategoryField": false,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Procurement Category",
+          "displayName": "Category",
+          "columnType": "text",
+          "isVendorField": false,
+          "isAmountField": false,
+          "isDateField": false,
+          "isCategoryField": true,
+          "isPurposeField": false
+        },
+        {
+          "columnName": "Purpose of Spend",
+          "displayName": "Purpose",
           "columnType": "text",
           "isVendorField": false,
           "isAmountField": false,

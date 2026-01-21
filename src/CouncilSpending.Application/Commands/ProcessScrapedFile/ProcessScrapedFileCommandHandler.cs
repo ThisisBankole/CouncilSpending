@@ -12,7 +12,7 @@ using CouncilSpending.Application.Interfaces;
 
 namespace CouncilSpending.Application.Commands.ProcessScrapedFile;
 
-public class ProcessScrapedFileCommandHandler 
+public class ProcessScrapedFileCommandHandler
     : IRequestHandler<ProcessScrapedFileCommand, ProcessScrapedFileResult>
 {
     private readonly IScrapedFileRepository _scrapedFileRepository;
@@ -20,7 +20,7 @@ public class ProcessScrapedFileCommandHandler
     private readonly ITransactionRepository _transactionRepository;
     private readonly IFileParserService _fileParser;
     //private readonly IDeduplicationService _deduplicationService;
-    private readonly IBlobStorageService _blobStorage; 
+    private readonly IBlobStorageService _blobStorage;
     private readonly ILogger<ProcessScrapedFileCommandHandler> _logger;
 
     public ProcessScrapedFileCommandHandler(
@@ -46,7 +46,7 @@ public class ProcessScrapedFileCommandHandler
     CancellationToken cancellationToken)
     {
         string? tempFilePath = null;
-        
+
         try
         {
             // STEP 1: Get the file from database
@@ -99,7 +99,7 @@ public class ProcessScrapedFileCommandHandler
             {
                 targetMonthStart = file.TemporalCoverage.Start;
                 targetMonthEnd = file.TemporalCoverage.End;
-                
+
                 _logger.LogInformation(
                     "Rolling cumulative file - will only process transactions between {Start} and {End}",
                     targetMonthStart,
@@ -128,8 +128,8 @@ public class ProcessScrapedFileCommandHandler
 
             // Create temp file path
             tempFilePath = Path.Combine(
-                Path.GetTempPath(), 
-                "council-spending-etl", 
+                Path.GetTempPath(),
+                "council-spending-etl",
                 Guid.NewGuid().ToString(),
                 file.Metadata.FileName);
 
@@ -161,9 +161,22 @@ public class ProcessScrapedFileCommandHandler
             {
                 try
                 {
-                    // Extract values from CSV row using schema column names
+
                     var vendorName = row.GetValueOrDefault(vendorField.ColumnName, string.Empty);
-                    var amountString = row.GetValueOrDefault(amountField.ColumnName, string.Empty);
+                    var amountString = string.Empty;
+                    var amountFields = council.Schemas.Where(s => s.IsAmountField).ToList();
+
+                    foreach (var amtField in amountFields)
+                    {
+                        var value = row.GetValueOrDefault(amtField.ColumnName, string.Empty);
+                        if (!string.IsNullOrWhiteSpace(value) && value != "0")
+                        {
+                            amountString = value;
+                            _logger.LogDebug("Using amount from column '{Column}': {Amount}",
+                                amtField.ColumnName, amountString);
+                            break;
+                        }
+                    }
                     if (string.IsNullOrWhiteSpace(amountString))
                     {
                         amountString = row.GetValueOrDefault("Invoiced (Amoint)", "0");
@@ -171,31 +184,31 @@ public class ProcessScrapedFileCommandHandler
 
                     if (string.IsNullOrWhiteSpace(amountString) || amountString == "0")
                     {
-                        _logger.LogWarning("Empty/zero amount string for vendor {Vendor}. Raw value: '{AmountString}', All columns: {Columns}", 
+                        _logger.LogWarning("Empty/zero amount string for vendor {Vendor}. Raw value: '{AmountString}', All columns: {Columns}",
                             row.GetValueOrDefault(vendorField.ColumnName, "unknown"),
                             amountString,
                             string.Join(", ", row.Keys));
                     }
                     var amount = ParseAmount(amountString);
-                    
+
                     DateTime? transactionDate = null;
                     foreach (var dateField in dateFields)
                     {
                         var dateString = row.GetValueOrDefault(dateField.ColumnName, string.Empty);
-                        
+
                         if (!string.IsNullOrWhiteSpace(dateString))
                         {
                             transactionDate = ParseDate(dateString);
-                            
+
                             if (transactionDate.HasValue)
                             {
-                                _logger.LogDebug("Successfully parsed date from column '{Column}': {Date}", 
+                                _logger.LogDebug("Successfully parsed date from column '{Column}': {Date}",
                                     dateField.ColumnName, transactionDate.Value);
                                 break; // Found valid date, stop trying
                             }
                             else
                             {
-                                _logger.LogDebug("Failed to parse date from column '{Column}', trying next date field. Value: {Value}", 
+                                _logger.LogDebug("Failed to parse date from column '{Column}', trying next date field. Value: {Value}",
                                     dateField.ColumnName, dateString);
                             }
                         }
@@ -218,9 +231,9 @@ public class ProcessScrapedFileCommandHandler
                         if (!string.IsNullOrWhiteSpace(catValue))
                         {
                             category = catValue;
-                            _logger.LogDebug("Using category from column '{Column}': {Category}", 
+                            _logger.LogDebug("Using category from column '{Column}': {Category}",
                                 catField.ColumnName, category);
-                            break; 
+                            break;
                         }
                     }
 
@@ -255,15 +268,15 @@ public class ProcessScrapedFileCommandHandler
                     if (amount < 0)
                     {
                         _logger.LogInformation(
-                            "Negative amount detected (refund/credit): Vendor={Vendor}, Amount={Amount}, Date={Date}", 
-                            vendorName, 
-                            amount, 
+                            "Negative amount detected (refund/credit): Vendor={Vendor}, Amount={Amount}, Date={Date}",
+                            vendorName,
+                            amount,
                             transactionDate.Value);
                     }
 
-                    
 
-                    
+
+
 
                     if (council.TemporalPattern == TemporalPattern.RollingCumulative)
                     {
@@ -279,7 +292,7 @@ public class ProcessScrapedFileCommandHandler
 
                     var monthKey = transactionDate.Value.ToString("yyyy-MM");
                     var fingerprintData = $"{council.Id}|{file.Id}|{monthKey}|{processedCount}";
-    
+
                     var hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(fingerprintData));
                     var hashString = Convert.ToHexString(hashBytes).ToLowerInvariant();
                     var fingerprint = TransactionFingerprint.FromString(hashString);
@@ -289,13 +302,13 @@ public class ProcessScrapedFileCommandHandler
 
 
 
-                    
+
                     var money = Money.Create(amount, "GBP");
 
-                 
+
                     var nativeData = JsonDocument.Parse(rowJson);
 
-                
+
                     var transaction = Transaction.Create(
                         councilId: council.Id,
                         scrapedFileId: file.Id,
@@ -314,11 +327,11 @@ public class ProcessScrapedFileCommandHandler
                 {
                     _logger.LogError(ex, "Error processing row");
                     skippedCount++;
-                  
+
                 }
             }
 
-            
+
             if (transactionsToInsert.Any())
             {
                 _logger.LogInformation("Inserting {Count} new transactions", transactionsToInsert.Count);
@@ -371,7 +384,7 @@ public class ProcessScrapedFileCommandHandler
                 }
                 catch
                 {
-                    // Ignore cleanup errors
+
                 }
             }
 
@@ -381,13 +394,17 @@ public class ProcessScrapedFileCommandHandler
                 var file = await _scrapedFileRepository.GetByIdAsync(request.ScrapedFileId, cancellationToken);
                 if (file != null)
                 {
-                    file.MarkAsFailed(ex.Message);
+                    var errorMessage = ex.Message.Length > 1000
+                  ? ex.Message.Substring(0, 997) + "..."
+                  : ex.Message;
+
+                    file.MarkAsFailed(errorMessage);
                     await _scrapedFileRepository.UpdateAsync(file, cancellationToken);
                 }
             }
             catch
             {
-                // Ignore errors when trying to update status
+              
             }
 
             return new ProcessScrapedFileResult
@@ -409,7 +426,7 @@ public class ProcessScrapedFileCommandHandler
 
         var cleaned = amountString
             .Replace("¬£", "")
-            .Replace("Â", "") 
+            .Replace("Â", "")
             .Replace("£", "")
             .Replace("$", "")
             .Replace("€", "")
@@ -452,23 +469,23 @@ public class ProcessScrapedFileCommandHandler
             "Sept", 
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
-        
+
         _logger.LogInformation("Attempting to parse date: '{DateString}'", trimmed);
 
-        
+
         if (double.TryParse(trimmed, out double excelSerial))
         {
-            if (excelSerial > 1 && excelSerial < 2958466) 
+            if (excelSerial > 1 && excelSerial < 2958466)
             {
                 try
                 {
-                    
+
                     var excelEpoch = new DateTime(1899, 12, 30);
                     var parsedDate = excelEpoch.AddDays(excelSerial);
-                    
-                    _logger.LogInformation("Parsed Excel serial number {Serial} -> {Date}", 
+
+                    _logger.LogInformation("Parsed Excel serial number {Serial} -> {Date}",
                         excelSerial, parsedDate);
-                    
+
                     return DateTime.SpecifyKind(parsedDate, DateTimeKind.Utc);
                 }
                 catch (Exception ex)
@@ -490,11 +507,13 @@ public class ProcessScrapedFileCommandHandler
             "dd-MMM-yyyy",
             "d-MMM-yyyy",
             "dd-MM-yyyy",
-            "d-M-yyyy"
+            "d-M-yyyy",
+            "dd.MM.yyyy",
+            "dd MMMM yyyy"
         };
 
         var englishCulture = System.Globalization.CultureInfo.GetCultureInfo("en-GB");
-        
+
         foreach (var format in ukFormats)
         {
             if (DateTime.TryParseExact(
@@ -504,21 +523,21 @@ public class ProcessScrapedFileCommandHandler
                 System.Globalization.DateTimeStyles.None,
                 out DateTime parsedDate))
             {
-                _logger.LogInformation("Successfully parsed '{DateString}' using format '{Format}' -> {ParsedDate}", 
+                _logger.LogInformation("Successfully parsed '{DateString}' using format '{Format}' -> {ParsedDate}",
                     trimmed, format, parsedDate);
                 return DateTime.SpecifyKind(parsedDate, DateTimeKind.Utc);
             }
         }
 
-        var isoFormats = new[] { "yyyy-MM-ddTHH:mm:ss.fff", "yyyy-MM-dd", "yyyy/MM/dd", "yyyyMMdd"  };
-        
+        var isoFormats = new[] { "yyyy-MM-ddTHH:mm:ss.fff", "yyyy-MM-dd", "yyyy/MM/dd", "yyyyMMdd" };
+
         foreach (var format in isoFormats)
         {
-            if (DateTime.TryParseExact(trimmed, format, 
+            if (DateTime.TryParseExact(trimmed, format,
                 System.Globalization.CultureInfo.InvariantCulture,
                 System.Globalization.DateTimeStyles.None, out DateTime parsed))
             {
-                _logger.LogInformation("Successfully parsed '{DateString}' using ISO format '{Format}' -> {ParsedDate}", 
+                _logger.LogInformation("Successfully parsed '{DateString}' using ISO format '{Format}' -> {ParsedDate}",
                     trimmed, format, parsed);
                 return DateTime.SpecifyKind(parsed, DateTimeKind.Utc);
             }
@@ -533,7 +552,7 @@ public class ProcessScrapedFileCommandHandler
     /// </summary>
     private string ExtractBlobPath(string blobUrl)
     {
-        
+
 
         var uri = new Uri(blobUrl);
         var segments = uri.Segments;
@@ -542,5 +561,5 @@ public class ProcessScrapedFileCommandHandler
         var pathParts = segments.Skip(2).Select(s => s.TrimEnd('/')).ToList();
         return string.Join("/", pathParts);
     }
-} 
+}
 

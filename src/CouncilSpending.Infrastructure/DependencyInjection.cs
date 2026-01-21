@@ -75,20 +75,24 @@ public static class DependencyInjection
         services.AddScoped<ICouncilScraperService, HillingdonScraperService>();
         services.AddScoped<ICouncilScraperService, HounslowScraperService>();
         services.AddScoped<ICouncilScraperService, IslingtonScraperService>();
-        // services.AddScoped<ICouncilScraperService, KensingtonAndChelseaScraperService>();
-        // services.AddScoped<ICouncilScraperService, KingstonUponThamesScraperService>();
-        // services.AddScoped<ICouncilScraperService, LambethScraperService>();
-        // services.AddScoped<ICouncilScraperService, LewishamScraperService>();
-        // services.AddScoped<ICouncilScraperService, MertonScraperService>();
-        // services.AddScoped<ICouncilScraperService, NewhamScraperService>();
-        // services.AddScoped<ICouncilScraperService, RedbridgeScraperService>();
-        // services.AddScoped<ICouncilScraperService, RichmondUponThamesScraperService>();
-        // services.AddScoped<ICouncilScraperService, SouthwarkScraperService>();
-        // services.AddScoped<ICouncilScraperService, SuttonScraperService>();
-        // services.AddScoped<ICouncilScraperService, TowerHamletsScraperService>();
-        // services.AddScoped<ICouncilScraperService, WalthamForestScraperService>();  
-        // services.AddScoped<ICouncilScraperService, WestminsterScraperService>();
-        // services.AddScoped<ICouncilScraperService, WandsworthScraperService>();
+        // services.AddScoped<ICouncilScraperService, KensingtonAndChelseaScraperService>(); 
+        // TODO There has been a cyber attack on website of kensington and chelsea council. Check back later.
+        services.AddScoped<ICouncilScraperService, KingstonUponThamesScraperService>();
+        services.AddScoped<ICouncilScraperService, LambethScraperService>();
+        services.AddScoped<ICouncilScraperService, LewishamScraperService>();
+        services.AddScoped<ICouncilScraperService, MertonScraperService>();
+        services.AddScoped<ICouncilScraperService, NewhamScraperService>();
+        services.AddScoped<ICouncilScraperService, RedbridgeScraperService>();
+        services.AddScoped<ICouncilScraperService, RichmondScraperService>();
+        services.AddScoped<ICouncilScraperService, SouthwarkScraperService>();
+        services.AddScoped<ICouncilScraperService, SuttonScraperService>();
+        services.AddScoped<ICouncilScraperService, TowerHamletsScraperService>();
+        services.AddScoped<ICouncilScraperService, WalthamForestScraperService>();  
+        services.AddScoped<ICouncilScraperService, WestminsterScraperService>();
+        services.AddScoped<ICouncilScraperService, WandsworthScraperService>();
+        services.AddScoped<ICouncilScraperService, CityOfLondonScraperService>();
+        services.AddScoped<ICouncilScraperService, GmcaScraperService>();
+    
         
 
         services.AddScoped<ICouncilSeederService, CouncilSeederService>();

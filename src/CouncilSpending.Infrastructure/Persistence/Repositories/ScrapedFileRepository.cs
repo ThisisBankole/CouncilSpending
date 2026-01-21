@@ -28,7 +28,10 @@ public class ScrapedFileRepository : IScrapedFileRepository
         CancellationToken cancellationToken = default)
     {
         return await _context.ScrapedFiles
-            .FirstOrDefaultAsync(f => f.Metadata.FileHash == fileHash, cancellationToken);
+                    .AsNoTracking() 
+                    .Where(f => f.Metadata.FileHash == fileHash)
+                    .Where(f => f.Status != ProcessingStatus.Failed) 
+                    .FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task<List<ScrapedFile>> GetByCouncilAsync(

@@ -81,7 +81,7 @@ public class HammersmithAndFulhamScraperService : ICouncilScraperService
         };
     }
 
-    private async Task<string?> FindQuarterlyDownloadLink(int quarter, int year, CancellationToken cancellationToken)
+   private async Task<string?> FindQuarterlyDownloadLink(int quarter, int year, CancellationToken cancellationToken)
     {
         using var client = _httpClientFactory.CreateClient();
         client.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
@@ -94,19 +94,36 @@ public class HammersmithAndFulhamScraperService : ICouncilScraperService
         doc.LoadHtml(html);
 
         var searchPattern = $"Q{quarter}";
-        var yearPattern = $"{year}-{(year + 1).ToString().Substring(2)}"; // 2025-26
+        var yearPattern = $"{year}-{(year + 1).ToString().Substring(2)}";
         
-        _logger.LogInformation("Searching for: {SearchPattern} {YearPattern}", searchPattern, yearPattern);
+        _logger.LogInformation("Searching for: Spend data {SearchPattern} {YearPattern}", searchPattern, yearPattern);
 
         var links = doc.DocumentNode.SelectNodes("//a[@href]");
-        if (links == null) return null;
+        
+        if (links == null)
+        {
+            _logger.LogWarning("No links found on page at all!");
+            return null;
+        }
+
+        _logger.LogInformation("Found {Count} total links on page", links.Count);
+
+      
+        var spendLinks = links.Where(l => l.InnerText.Contains("spend", StringComparison.OrdinalIgnoreCase)).Take(10);
+        foreach (var link in spendLinks)
+        {
+            _logger.LogInformation("Spend-related link: Text='{Text}', Href='{Href}'", 
+                link.InnerText.Trim(), 
+                link.GetAttributeValue("href", ""));
+        }
 
         foreach (var link in links)
         {
             var href = link.GetAttributeValue("href", "");
             var text = link.InnerText.Trim();
 
-            if (text.Contains(searchPattern, StringComparison.OrdinalIgnoreCase) &&
+            if (text.Contains("Spend data", StringComparison.OrdinalIgnoreCase) &&
+                text.Contains(searchPattern) &&
                 text.Contains(yearPattern) &&
                 href.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
             {
@@ -116,6 +133,7 @@ public class HammersmithAndFulhamScraperService : ICouncilScraperService
             }
         }
 
+        _logger.LogWarning("No matching link found after checking all {Count} links", links.Count);
         return null;
     }
 
