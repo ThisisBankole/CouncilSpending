@@ -28,7 +28,7 @@ export default function Navigation() {
                   : 'text-brand-gray-300 hover:text-teal-300'
               }`}
             >
-              Transactions
+              Spending Database
             </Link>
             <Link
               href="/coverage"

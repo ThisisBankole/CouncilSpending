@@ -21,7 +21,7 @@ public class TransactionRepository : ITransactionRepository
     }
 
     public async Task<Transaction?> GetByFingerprintAsync(
-        TransactionFingerprint fingerprint, 
+        TransactionFingerprint fingerprint,
         CancellationToken cancellationToken = default)
     {
         return await _context.Transactions
@@ -29,9 +29,9 @@ public class TransactionRepository : ITransactionRepository
     }
 
     public async Task<List<Transaction>> GetByCouncilAsync(
-        int councilId, 
-        DateTime? startDate = null, 
-        DateTime? endDate = null, 
+        int councilId,
+        DateTime? startDate = null,
+        DateTime? endDate = null,
         CancellationToken cancellationToken = default)
     {
         var query = _context.Transactions
@@ -53,8 +53,8 @@ public class TransactionRepository : ITransactionRepository
     }
 
     public async Task<List<Transaction>> SearchByVendorAsync(
-        string vendorName, 
-        int? councilId = null, 
+        string vendorName,
+        int? councilId = null,
         CancellationToken cancellationToken = default)
     {
         var query = _context.Transactions.AsQueryable();
@@ -85,7 +85,7 @@ public class TransactionRepository : ITransactionRepository
     }
 
     public async Task<bool> ExistsByFingerprintAsync(
-        TransactionFingerprint fingerprint, 
+        TransactionFingerprint fingerprint,
         CancellationToken cancellationToken = default)
     {
         return await _context.Transactions
@@ -99,9 +99,9 @@ public class TransactionRepository : ITransactionRepository
     }
 
     public async Task<decimal> GetTotalAmountByCouncilAsync(
-        int councilId, 
-        DateTime? startDate = null, 
-        DateTime? endDate = null, 
+        int councilId,
+        DateTime? startDate = null,
+        DateTime? endDate = null,
         CancellationToken cancellationToken = default)
     {
         var query = _context.Transactions
@@ -117,7 +117,7 @@ public class TransactionRepository : ITransactionRepository
             query = query.Where(t => t.ExtractedDate <= endDate.Value);
         }
 
-    
+
         return await query.SumAsync(t => t.ExtractedAmount.Amount, cancellationToken);
     }
 
@@ -129,6 +129,7 @@ public class TransactionRepository : ITransactionRepository
     decimal? maxAmount,
     string? vendorSearch,
     string? category,
+    int? fiscalYear,
     string sortBy,
     string sortOrder,
     int page,
@@ -140,10 +141,17 @@ public class TransactionRepository : ITransactionRepository
             .AsNoTracking()
             .Include(t => t.Council)
             .AsQueryable();
-        
+
         if (councilIds != null && councilIds.Any())
         {
             query = query.Where(t => councilIds.Contains(t.CouncilId));
+        }
+
+        if (fiscalYear.HasValue)
+        {
+            var fyStart = new DateTime(fiscalYear.Value, 4, 1, 0, 0, 0, DateTimeKind.Utc);
+            var fyEnd = new DateTime(fiscalYear.Value + 1, 3, 31, 23, 59, 59, DateTimeKind.Utc);
+            query = query.Where(t => t.ExtractedDate >= fyStart && t.ExtractedDate <= fyEnd);
         }
 
         if (startDate.HasValue)
@@ -168,8 +176,13 @@ public class TransactionRepository : ITransactionRepository
 
         if (!string.IsNullOrWhiteSpace(vendorSearch))
         {
-           
-            query = query.Where(t => EF.Functions.ILike(t.ExtractedVendor ?? "", $"%{vendorSearch}%"));
+
+            query = query.Where(t =>
+                EF.Functions.ILike(t.ExtractedVendor ?? "", $"%{vendorSearch}%") ||
+                EF.Functions.ILike(t.ExtractedCategory ?? "", $"%{vendorSearch}%") ||
+                EF.Functions.ILike(t.ExtractedPurpose ?? "", $"%{vendorSearch}%")
+            );
+
         }
 
         if (!string.IsNullOrWhiteSpace(category))
@@ -177,7 +190,7 @@ public class TransactionRepository : ITransactionRepository
             query = query.Where(t => t.ExtractedCategory == category);
         }
 
-    
+
         query = sortBy.ToLower() switch
         {
             "amount" => sortOrder.ToLower() == "desc"
@@ -191,10 +204,10 @@ public class TransactionRepository : ITransactionRepository
                 : query.OrderBy(t => t.ExtractedDate)
         };
 
-        
+
         var totalCount = await query.CountAsync();
 
-    
+
         var transactions = await query
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
@@ -214,5 +227,29 @@ public class TransactionRepository : ITransactionRepository
             return (null, null);
 
         return (dates.Min(), dates.Max());
+    }
+
+
+    public async Task<List<int>> GetAvailableFiscalYearsAsync(int? councilId = null)
+    {
+        var query = _context.Transactions.AsQueryable();
+
+        if (councilId.HasValue)
+        {
+            query = query.Where(t => t.CouncilId == councilId.Value);
+        }
+
+        var dates = await query
+            .Select(t => t.ExtractedDate)
+            .Distinct()
+            .ToListAsync();
+
+        var fiscalYears = dates
+            .Select(date => date.Month >= 4 ? date.Year : date.Year - 1)
+            .Distinct()
+            .OrderByDescending(fy => fy)
+            .ToList();
+
+        return fiscalYears;
     }
 }

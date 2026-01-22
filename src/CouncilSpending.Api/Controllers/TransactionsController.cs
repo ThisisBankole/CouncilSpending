@@ -1,7 +1,7 @@
 
-
 using Microsoft.AspNetCore.Mvc;
 using CouncilSpending.Domain.Repositories;
+using System.Text;
 
 namespace CouncilSpending.Api.Controllers;
 
@@ -32,6 +32,7 @@ public class TransactionsController : ControllerBase
         [FromQuery] List<int>? councilIds = null,
         [FromQuery] DateTime? startDate = null,
         [FromQuery] DateTime? endDate = null,
+        [FromQuery] int? fiscalYear = null,
         [FromQuery] decimal? minAmount = null,
         [FromQuery] decimal? maxAmount = null,
         [FromQuery] string? vendorSearch = null,
@@ -54,12 +55,12 @@ public class TransactionsController : ControllerBase
             councilIds = new List<int> { councilEntity.Id };
         }
 
-        DateTime? startDateUtc = startDate.HasValue 
-            ? DateTime.SpecifyKind(startDate.Value, DateTimeKind.Utc) 
+        DateTime? startDateUtc = startDate.HasValue
+            ? DateTime.SpecifyKind(startDate.Value, DateTimeKind.Utc)
             : null;
-    
-        DateTime? endDateUtc = endDate.HasValue 
-            ? DateTime.SpecifyKind(endDate.Value, DateTimeKind.Utc) 
+
+        DateTime? endDateUtc = endDate.HasValue
+            ? DateTime.SpecifyKind(endDate.Value, DateTimeKind.Utc)
             : null;
 
         var (transactions, totalCount) = await _transactionRepository.GetFilteredTransactionsAsync(
@@ -70,6 +71,7 @@ public class TransactionsController : ControllerBase
             maxAmount,
             vendorSearch,
             category,
+            fiscalYear,
             sortBy,
             sortOrder,
             page,
@@ -82,7 +84,8 @@ public class TransactionsController : ControllerBase
             councilName = councilEntity?.DisplayName ?? "Unknown";
         }
 
-        var coverageDates = await _transactionRepository.GetDateRangeByCouncilAsync(councilIds?.First() ?? 0);
+        var coverageStartDate = transactions.Any() ? transactions.Min(t => t.ExtractedDate) : (DateTime?)null;
+        var coverageEndDate = transactions.Any() ? transactions.Max(t => t.ExtractedDate) : (DateTime?)null;
 
         return Ok(new
         {
@@ -91,8 +94,8 @@ public class TransactionsController : ControllerBase
             Page = page,
             PageSize = pageSize,
             TotalPages = (int)Math.Ceiling(totalCount / (double)pageSize),
-            CoverageStartDate = coverageDates.MinDate,
-            CoverageEndDate = coverageDates.MaxDate,
+            CoverageStartDate = coverageStartDate,
+            CoverageEndDate = coverageEndDate,
             Transactions = transactions.Select(t => new
             {
                 t.Id,
@@ -121,7 +124,7 @@ public class TransactionsController : ControllerBase
         }
 
         int? councilId = null;
-        
+
         if (!string.IsNullOrEmpty(council))
         {
             var councilEntity = await _councilRepository.GetBySlugAsync(council);
@@ -180,7 +183,7 @@ public class TransactionsController : ControllerBase
             Currency = "GBP"
         });
     }
-    
+
     /// <summary>
     /// Get transaction details by ID (e.g., /api/transactions/12345)
     /// </summary>
@@ -188,7 +191,7 @@ public class TransactionsController : ControllerBase
     public async Task<IActionResult> GetTransactionDetails(int id)
     {
         var transaction = await _transactionRepository.GetByIdAsync(id);
-        
+
         if (transaction == null)
         {
             return NotFound(new { message = $"Transaction with ID {id} not found" });
@@ -198,25 +201,25 @@ public class TransactionsController : ControllerBase
 
         // Parse JsonDocument to dictionary and clean up
         var cleanedData = new Dictionary<string, string>();
-        
+
         if (transaction.NativeData != null)
         {
             foreach (var property in transaction.NativeData.RootElement.EnumerateObject())
             {
                 var key = property.Name;
                 var value = property.Value.GetString() ?? "";
-                
-                
+
+
                 if (key.Equals("Transaction Number", StringComparison.OrdinalIgnoreCase))
                 {
-                   
+
                     value = value
                         .Replace("£", "")
                         .Replace(",", "")
                         .Replace(".00", "")
                         .Trim();
                 }
-                
+
                 cleanedData[key] = value;
             }
         }
@@ -227,4 +230,108 @@ public class TransactionsController : ControllerBase
             NativeData = cleanedData
         });
     }
+
+
+    /// <summary>
+    /// Get available fiscal years for a council
+    /// </summary>
+    [HttpGet("fiscal-years")]
+    public async Task<IActionResult> GetAvailableFiscalYears([FromQuery] string? council = null)
+    {
+        int? councilId = null;
+
+        if (!string.IsNullOrEmpty(council))
+        {
+            var councilEntity = await _councilRepository.GetBySlugAsync(council);
+            if (councilEntity == null)
+            {
+                return NotFound(new { message = $"Council '{council}' not found" });
+            }
+            councilId = councilEntity.Id;
+        }
+
+        var fiscalYears = await _transactionRepository.GetAvailableFiscalYearsAsync(councilId);
+
+        return Ok(new
+        {
+            Council = council,
+            FiscalYears = fiscalYears.Select(fy => new
+            {
+                Value = fy,
+                Label = $"{fy}-{(fy + 1).ToString().Substring(2)}" // e.g., "2024-25"
+            })
+        });
+    }
+
+
+    /// <summary>
+    /// Export transactions as CSV
+    /// </summary>
+    [HttpGet("export")]
+    public async Task<IActionResult> ExportTransactions(
+        [FromQuery] string? council = null,
+        [FromQuery] List<int>? councilIds = null,
+        [FromQuery] int? fiscalYear = null,
+        [FromQuery] DateTime? startDate = null,
+        [FromQuery] DateTime? endDate = null,
+        [FromQuery] decimal? minAmount = null,
+        [FromQuery] decimal? maxAmount = null,
+        [FromQuery] string? vendorSearch = null,
+        [FromQuery] string? category = null)
+    {
+        if (!string.IsNullOrEmpty(council) && (councilIds == null || !councilIds.Any()))
+        {
+            var councilEntity = await _councilRepository.GetBySlugAsync(council);
+            if (councilEntity == null)
+            {
+                return NotFound(new { message = $"Council '{council}' not found" });
+            }
+            councilIds = new List<int> { councilEntity.Id };
+        }
+
+        DateTime? startDateUtc = startDate.HasValue
+            ? DateTime.SpecifyKind(startDate.Value, DateTimeKind.Utc)
+            : null;
+
+        DateTime? endDateUtc = endDate.HasValue
+            ? DateTime.SpecifyKind(endDate.Value, DateTimeKind.Utc)
+            : null;
+
+        // Get ALL transactions
+        var (transactions, _) = await _transactionRepository.GetFilteredTransactionsAsync(
+            councilIds,
+            startDateUtc,
+            endDateUtc,
+            minAmount,
+            maxAmount,
+            vendorSearch,
+            category,
+            fiscalYear,
+            "date",
+            "desc",
+            1,
+            int.MaxValue); 
+
+        // Build CSV
+        var csv = new StringBuilder();
+        csv.AppendLine("Date,Vendor,Amount,Currency,Category,Purpose,Council");
+
+        foreach (var t in transactions)
+        {
+            csv.AppendLine($"\"{t.ExtractedDate:yyyy-MM-dd}\",\"{EscapeCsv(t.ExtractedVendor)}\",\"{t.ExtractedAmount?.Amount ?? 0}\",\"{t.ExtractedAmount?.Currency ?? "GBP"}\",\"{EscapeCsv(t.ExtractedCategory)}\",\"{EscapeCsv(t.ExtractedPurpose)}\",\"{t.Council.DisplayName}\"");
+        }
+
+        var bytes = Encoding.UTF8.GetBytes(csv.ToString());
+        var fileName = $"council-spending-{DateTime.UtcNow:yyyy-MM-dd}.csv";
+
+        return File(bytes, "text/csv", fileName);
+    }
+
+    private string EscapeCsv(string? value)
+    {
+        if (string.IsNullOrEmpty(value)) return "";
+        return value.Replace("\"", "\"\"");
+    }
+
+
 }

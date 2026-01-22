@@ -46,10 +46,13 @@ public interface ITransactionRepository
     decimal? maxAmount,
     string? vendorSearch,
     string? category,
+    int? fiscalYear,
     string sortBy,
     string sortOrder,
     int page,
     int pageSize);
 
     Task<(DateTime? MinDate, DateTime? MaxDate)> GetDateRangeByCouncilAsync(int councilId);
+
+    Task<List<int>> GetAvailableFiscalYearsAsync(int? councilId = null);
 }

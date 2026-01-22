@@ -21,6 +21,16 @@ public class Transaction : Entity
 
     
     public Council Council { get; private set; } = null!;
+
+    public int FiscalYear 
+    { 
+       get 
+        {
+            return ExtractedDate.Month >= 4 
+                ? ExtractedDate.Year 
+                : ExtractedDate.Year - 1;
+        }
+    }
     public ScrapedFile ScrapedFile { get; private set; } = null!;
 
     private Transaction() { } 

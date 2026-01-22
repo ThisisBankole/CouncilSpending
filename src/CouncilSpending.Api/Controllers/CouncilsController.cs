@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using CouncilSpending.Infrastructure.Persistence;
+using CouncilSpending.Domain.Repositories;
 
 namespace CouncilSpending.Api.Controllers;
 
@@ -9,16 +10,21 @@ namespace CouncilSpending.Api.Controllers;
 public class CouncilsController : ControllerBase
 {
     private readonly SpendingDbContext _context;
+    private readonly ITransactionRepository _transactionRepository;
+    private readonly ICouncilRepository _councilRepository;
     private readonly ILogger<CouncilsController> _logger;
 
     public CouncilsController(
         SpendingDbContext context,
+        ITransactionRepository transactionRepository,
+        ICouncilRepository councilRepository,
         ILogger<CouncilsController> logger)
     {
         _context = context;
+        _transactionRepository = transactionRepository;
+        _councilRepository = councilRepository;
         _logger = logger;
     }
-
     /// <summary>
     /// Get all councils with basic info
     /// </summary>
@@ -27,21 +33,30 @@ public class CouncilsController : ControllerBase
     {
         var councils = await _context.Councils
             .OrderBy(c => c.DisplayName)
-            .Select(c => new
-            {
-                c.Id,
-                c.Slug,
-                c.DisplayName,
-                c.WebsiteUrl,
-                TemporalPattern = c.TemporalPattern.ToString(),
-                FileFormat = c.FileFormat.ToString(),
-                AccessPattern = c.AccessPattern.ToString(),
-                c.Population,
-                c.LastScraped
-            })
             .ToListAsync();
 
-        return Ok(councils);
+        var result = new List<object>();
+
+        foreach (var council in councils)
+        {
+            var count = await _transactionRepository.GetCountByCouncilAsync(council.Id);
+
+            result.Add(new
+            {
+                council.Id,
+                council.Slug,
+                council.DisplayName,
+                council.WebsiteUrl,
+                TemporalPattern = council.TemporalPattern.ToString(),
+                FileFormat = council.FileFormat.ToString(),
+                AccessPattern = council.AccessPattern.ToString(),
+                council.Population,
+                council.LastScraped,
+                TransactionCount = count
+            });
+        }
+
+        return Ok(result);
     }
 
     /// <summary>
@@ -182,5 +197,29 @@ public class CouncilsController : ControllerBase
             OverallFrom = coverageData.Any() ? coverageData.Min(c => c.From) : (DateTime?)null,
             OverallTo = coverageData.Any() ? coverageData.Max(c => c.To) : (DateTime?)null
         });
+    }
+
+    /// <summary>
+    /// Get all councils with transaction counts
+    /// </summary>
+    [HttpGet("with-counts")]
+    public async Task<IActionResult> GetCouncilsWithCounts()
+    {
+        var councils = await _councilRepository.GetAllAsync();
+        var councilsWithCounts = new List<object>();
+
+        foreach (var council in councils)
+        {
+            var count = await _transactionRepository.GetCountByCouncilAsync(council.Id);
+            councilsWithCounts.Add(new
+            {
+                council.Id,
+                council.Slug,
+                council.DisplayName,
+                TransactionCount = count
+            });
+        }
+
+        return Ok(councilsWithCounts);
     }
 }
