@@ -87,17 +87,18 @@ public static class DependencyInjection
         services.AddScoped<ICouncilScraperService, SouthwarkScraperService>();
         services.AddScoped<ICouncilScraperService, SuttonScraperService>();
         services.AddScoped<ICouncilScraperService, TowerHamletsScraperService>();
-        services.AddScoped<ICouncilScraperService, WalthamForestScraperService>();  
+        services.AddScoped<ICouncilScraperService, WalthamForestScraperService>();
         services.AddScoped<ICouncilScraperService, WestminsterScraperService>();
         services.AddScoped<ICouncilScraperService, WandsworthScraperService>();
         services.AddScoped<ICouncilScraperService, CityOfLondonScraperService>();
         services.AddScoped<ICouncilScraperService, GmcaScraperService>();
-    
-        
+
+
 
         services.AddScoped<ICouncilSeederService, CouncilSeederService>();
 
         services.AddHostedService<ScraperBackgroundService>();
+        services.AddSingleton<ISearchService, AzureSearchService>();
 
 
 
@@ -121,15 +122,15 @@ public static class DependencyInjection
             .WriteTo.Console()
             .WriteTo.Seq("https://logs.arrakis.house", apiKey: apiKey));
     }
-        
+
     public static IServiceCollection AddBackgroundServices(
         this IServiceCollection services)
     {
         // Register the background service
         services.AddHostedService<Services.ScraperBackgroundService>();
-        
+
         return services;
     }
 
-    
+
 }

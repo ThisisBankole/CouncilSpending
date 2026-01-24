@@ -78,7 +78,7 @@ export default function TransactionsPage() {
 
   // Fetch transactions when filters change
   useEffect(() => {
-    if (!selectedCouncil) return;
+    if (!selectedCouncil && !searchTerm) return;
 
     const fetchData = async () => {
       setLoading(true);
@@ -177,7 +177,7 @@ export default function TransactionsPage() {
           </div>
 
           {/* Search Bar */}
-          <div className="mb-4">
+          <div className="mb-4 w-full">
             <form onSubmit={handleSearch}>
               <div className="relative">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-gray-500 w-5 h-5" />
@@ -193,7 +193,7 @@ export default function TransactionsPage() {
           </div>
 
           {/* Filter Dropdowns */}
-          <div className="mb-4 flex flex-wrap gap-3">
+          <div className="mb-4 flex flex-col md:flex-row gap-3">
             {/* Council Dropdown */}
             <SearchableDropdown
               options={councils.map(c => ({
@@ -204,17 +204,17 @@ export default function TransactionsPage() {
               value={selectedCouncil}
               onChange={setSelectedCouncil}
               placeholder="Local Councils"
-            
+
             />
 
             {/* Fiscal Year Dropdown */}
-            <div className="relative">
+            <div className="relative w-full md:w-auto">
               <select
                 aria-label='fiscal year'
                 value={selectedFiscalYear || ''}
                 onChange={(e) => setSelectedFiscalYear(e.target.value ? parseInt(e.target.value) : undefined)}
                 disabled={!selectedCouncil || fiscalYears.length === 0}
-                className="appearance-none pl-4 pr-10 py-2.5 bg-[#F5F1ED] border border-brand-gray-300 text-stone-900 rounded-md focus:ring-2 focus:ring-brand-black focus:border-transparent text-sm min-w-[200px] disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+                className="appearance-none pl-4 pr-10 py-2.5 bg-[#F5F1ED] border border-brand-gray-300 text-stone-900 rounded-md focus:ring-2 focus:ring-brand-black focus:border-transparent text-sm w-full md:min-w-[200px] disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
               >
                 <option value="">Fiscal Year</option>
                 {fiscalYears.map((fy) => (
@@ -270,48 +270,53 @@ export default function TransactionsPage() {
           )}
 
           {/* Results Count and Download */}
-          {selectedCouncil && transactions.length > 0 && (
+          {(selectedCouncil || searchTerm) && transactions.length > 0 && (
             <div className="mb-4 flex items-center justify-between">
               <p className="text-brand-gray-600 text-sm">
                 {totalCount.toLocaleString()} results
               </p>
-               <a
+              <a
                 href={getExportUrl({
                   council: selectedCouncil,
                   fiscalYear: selectedFiscalYear,
                   search: searchTerm,
                 })}
                 download
-                className="inline-flex items-center gap-2 px-4 py-2 bg-brand-black hover:bg-brand-charcoal text-white rounded-md transition-colors text-sm font-medium shadow-sm"
+                className="inline-flex items-center gap-1 md:gap-2 px-3 md:px-4 py-2 bg-brand-black hover:bg-brand-charcoal text-white rounded-md transition-colors text-xs md:text-sm font-medium shadow-sm whitespace-nowrap"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
-                Download Results (CSV)
+                <span className="hidden sm:inline">Download Results (CSV)</span>
+                <span className="sm:hidden">Download</span>
               </a>
             </div>
           )}
 
           {/* Empty State */}
-          {!selectedCouncil && (
+          {!selectedCouncil && !searchTerm && (
             <div className="bg-[#F5F1ED] rounded-lg shadow-sm p-12 text-center border border-brand-gray-300 mt-8">
               <p className="text-brand-gray-600 text-lg">
                 Not sure where to start? Try searching for{' '}
                 <button
-                  onClick={() => {
-                    setSearchTerm('Care');
-                    if (councils.length > 0) setSelectedCouncil(councils[0].slug);
-                  }}
+                  onClick={() => setSearchTerm('Care Homes')}
                   className="text-brand-black hover:text-brand-charcoal underline font-medium"
                 >
-                  &apos;Care&apos;
+                  &apos;Care Homes&apos;
+                </button>
+                {' '}or{' '}
+                <button
+                  onClick={() => setSearchTerm('Waste Management')}
+                  className="text-brand-black hover:text-brand-charcoal underline font-medium"
+                >
+                  &apos;Waste Management&apos;
                 </button>
               </p>
             </div>
           )}
 
           {/* Results Section */}
-          {selectedCouncil && (
+          {(selectedCouncil || searchTerm) && (
             <>
               {error && (
                 <div className="bg-red-50 border border-red-300 text-red-800 px-4 py-3 rounded-lg mb-6">
@@ -337,6 +342,9 @@ export default function TransactionsPage() {
                             Date
                           </th>
                           <th className="px-6 py-3 text-left text-xs font-medium text-brand-gray-700 uppercase tracking-wider">
+                            Council
+                          </th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-brand-gray-700 uppercase tracking-wider">
                             Vendor
                           </th>
                           <th className="px-6 py-3 text-right text-xs font-medium text-brand-gray-700 uppercase tracking-wider">
@@ -350,10 +358,10 @@ export default function TransactionsPage() {
                           </th>
                         </tr>
                       </thead>
-                     <tbody className="bg-[#F5F1ED] divide-y divide-brand-gray-300">
+                      <tbody className="bg-[#F5F1ED] divide-y divide-brand-gray-300">
                         {transactions.length === 0 ? (
                           <tr>
-                            <td colSpan={5} className="px-6 py-12 text-center text-brand-gray-600">
+                            <td colSpan={6} className="px-6 py-12 text-center text-brand-gray-600">
                               No transactions found.
                             </td>
                           </tr>
@@ -366,6 +374,9 @@ export default function TransactionsPage() {
                             >
                               <td className="px-6 py-4 whitespace-nowrap text-sm text-brand-charcoal">
                                 {formatDate(transaction.date)}
+                              </td>
+                              <td className="px-6 py-4 whitespace-nowrap text-sm text-brand-charcoal">
+                                {transaction.councilName}
                               </td>
                               <td className="px-6 py-4 text-sm text-brand-charcoal">
                                 {transaction.vendor}
@@ -397,7 +408,7 @@ export default function TransactionsPage() {
                         <div
                           key={transaction.id}
                           onClick={() => handleRowClick(transaction.id)}
-                         className="bg-[#F5F1ED] rounded-lg p-4 space-y-2 cursor-pointer hover:bg-[#E5DCD3] transition-colors border border-brand-gray-300 shadow-sm"
+                          className="bg-[#F5F1ED] rounded-lg p-4 space-y-2 cursor-pointer hover:bg-[#E5DCD3] transition-colors border border-brand-gray-300 shadow-sm"
                         >
                           <div className="flex justify-between items-start">
                             <div className="flex-1">

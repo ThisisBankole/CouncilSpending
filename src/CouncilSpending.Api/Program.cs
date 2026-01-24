@@ -1,6 +1,7 @@
 using CouncilSpending.Application.Commands.ProcessScrapedFile;
 using CouncilSpending.Infrastructure;
 using CouncilSpending.Infrastructure.Persistence;
+using CouncilSpending.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using CouncilSpending.Api.Extensions;
 using CouncilSpending.Application.Interfaces;
@@ -34,7 +35,9 @@ builder.Services.AddCors(options =>
             "http://localhost:3000",
             "https://www.councillistener.uk",
             "https://councillistener.uk",
-            "https://westeros.councillistener.uk"  
+            "https://www.publiclistener.uk",
+            "https://publiclistener.uk",
+            "https://westeros.councillistener.uk"
         )
         .AllowAnyMethod()
         .AllowAnyHeader()
@@ -58,17 +61,17 @@ using (var scope = app.Services.CreateScope())
     {
         var context = services.GetRequiredService<SpendingDbContext>();
 
-       
+
         await context.Database.MigrateAsync();
 
-      
+
         await DatabaseSeeder.SeedAsync(context);
 
         app.Logger.LogInformation("Database seeded successfully");
 
         var councilSeeder = services.GetRequiredService<ICouncilSeederService>();
         await councilSeeder.SeedCouncilsAsync();
-        
+
         app.Logger.LogInformation("Council seeding completed successfully");
     }
     catch (Exception ex)
@@ -78,7 +81,14 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
-
+using (var scope = app.Services.CreateScope())
+{
+    var searchService = scope.ServiceProvider.GetRequiredService<ISearchService>();
+    if (searchService is AzureSearchService azureSearchService)
+    {
+        await azureSearchService.EnsureIndexExistsAsync();
+    }
+}
 
 
 app.UseSwagger();

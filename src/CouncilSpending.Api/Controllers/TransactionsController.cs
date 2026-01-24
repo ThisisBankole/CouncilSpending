@@ -1,6 +1,6 @@
-
 using Microsoft.AspNetCore.Mvc;
 using CouncilSpending.Domain.Repositories;
+using CouncilSpending.Application.Interfaces;
 using System.Text;
 
 namespace CouncilSpending.Api.Controllers;
@@ -11,107 +11,84 @@ public class TransactionsController : ControllerBase
 {
     private readonly ITransactionRepository _transactionRepository;
     private readonly ICouncilRepository _councilRepository;
+    private readonly ISearchService _searchService;
     private readonly ILogger<TransactionsController> _logger;
 
     public TransactionsController(
         ITransactionRepository transactionRepository,
         ICouncilRepository councilRepository,
+        ISearchService searchService,
         ILogger<TransactionsController> logger)
     {
         _transactionRepository = transactionRepository;
         _councilRepository = councilRepository;
+        _searchService = searchService;
         _logger = logger;
     }
 
     /// <summary>
-    /// Get transactions with advanced filtering
+    /// Get transactions
     /// </summary>
     [HttpGet]
     public async Task<IActionResult> GetTransactions(
         [FromQuery] string? council = null,
-        [FromQuery] List<int>? councilIds = null,
-        [FromQuery] DateTime? startDate = null,
-        [FromQuery] DateTime? endDate = null,
         [FromQuery] int? fiscalYear = null,
-        [FromQuery] decimal? minAmount = null,
-        [FromQuery] decimal? maxAmount = null,
         [FromQuery] string? vendorSearch = null,
-        [FromQuery] string? category = null,
-        [FromQuery] string sortBy = "date",
-        [FromQuery] string sortOrder = "desc",
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 50)
     {
         if (page < 1) page = 1;
         if (pageSize < 1 || pageSize > 100) pageSize = 50;
 
-        if (!string.IsNullOrEmpty(council) && (councilIds == null || !councilIds.Any()))
+        int? councilId = null;
+        string councilName = "All Councils";
+
+        if (!string.IsNullOrEmpty(council))
         {
             var councilEntity = await _councilRepository.GetBySlugAsync(council);
             if (councilEntity == null)
             {
                 return NotFound(new { message = $"Council '{council}' not found" });
             }
-            councilIds = new List<int> { councilEntity.Id };
+            councilId = councilEntity.Id;
+            councilName = councilEntity.DisplayName;
         }
 
-        DateTime? startDateUtc = startDate.HasValue
-            ? DateTime.SpecifyKind(startDate.Value, DateTimeKind.Utc)
-            : null;
-
-        DateTime? endDateUtc = endDate.HasValue
-            ? DateTime.SpecifyKind(endDate.Value, DateTimeKind.Utc)
-            : null;
-
-        var (transactions, totalCount) = await _transactionRepository.GetFilteredTransactionsAsync(
-            councilIds,
-            startDateUtc,
-            endDateUtc,
-            minAmount,
-            maxAmount,
-            vendorSearch,
-            category,
-            fiscalYear,
-            sortBy,
-            sortOrder,
-            page,
-            pageSize);
-
-        var councilName = "All Councils";
-        if (councilIds?.Any() == true)
+        // Query Azure Search instead of PostgreSQL
+        var searchQuery = new SearchQueryDto
         {
-            var councilEntity = await _councilRepository.GetByIdAsync(councilIds.First());
-            councilName = councilEntity?.DisplayName ?? "Unknown";
-        }
+            SearchText = vendorSearch,
+            CouncilId = councilId,
+            FiscalYear = fiscalYear,
+            Page = page,
+            PageSize = pageSize
+        };
 
-        var coverageStartDate = transactions.Any() ? transactions.Min(t => t.ExtractedDate) : (DateTime?)null;
-        var coverageEndDate = transactions.Any() ? transactions.Max(t => t.ExtractedDate) : (DateTime?)null;
+        var searchResults = await _searchService.SearchTransactionsAsync(searchQuery);
 
         return Ok(new
         {
             Council = councilName,
-            TotalCount = totalCount,
+            TotalCount = searchResults.TotalCount,
             Page = page,
             PageSize = pageSize,
-            TotalPages = (int)Math.Ceiling(totalCount / (double)pageSize),
-            CoverageStartDate = coverageStartDate,
-            CoverageEndDate = coverageEndDate,
-            Transactions = transactions.Select(t => new
+            TotalPages = (int)Math.Ceiling(searchResults.TotalCount / (double)pageSize),
+            Transactions = searchResults.Results.Select(t => new
             {
-                t.Id,
-                Date = t.ExtractedDate,
+                Id = int.Parse(t.Id),
+                Date = t.ExtractedDate.DateTime,
                 Vendor = t.ExtractedVendor,
-                Amount = t.ExtractedAmount?.Amount ?? 0,
-                Currency = t.ExtractedAmount?.Currency ?? "GBP",
+                Amount = t.ExtractedAmount,
+                Currency = "GBP",
                 Category = t.ExtractedCategory,
                 Purpose = t.ExtractedPurpose,
-                CouncilName = t.Council.DisplayName
+                CouncilName = t.CouncilName
             })
         });
     }
 
     /// <summary>
-    /// Search transactions by vendor name (e.g., /api/transactions/search?vendor=Reed&council=salford)
+    /// Search transactions by vendor name 
     /// </summary>
     [HttpGet("search")]
     public async Task<IActionResult> SearchByVendor(
@@ -134,20 +111,29 @@ public class TransactionsController : ControllerBase
             }
         }
 
-        var transactions = await _transactionRepository.SearchByVendorAsync(vendor, councilId);
+        // Use Azure Search
+        var searchQuery = new SearchQueryDto
+        {
+            SearchText = vendor,
+            CouncilId = councilId,
+            Page = 1,
+            PageSize = 1000 
+        };
+
+        var searchResults = await _searchService.SearchTransactionsAsync(searchQuery);
 
         return Ok(new
         {
             SearchTerm = vendor,
             Council = council,
-            Count = transactions.Count,
-            Transactions = transactions.Select(t => new
+            Count = searchResults.TotalCount,
+            Transactions = searchResults.Results.Select(t => new
             {
-                t.Id,
-                Date = t.ExtractedDate,
+                Id = int.Parse(t.Id),
+                Date = t.ExtractedDate.DateTime,
                 Vendor = t.ExtractedVendor,
-                Amount = t.ExtractedAmount.Amount,
-                Currency = t.ExtractedAmount.Currency,
+                Amount = t.ExtractedAmount,
+                Currency = "GBP",
                 Category = t.ExtractedCategory,
                 Purpose = t.ExtractedPurpose
             })
@@ -155,7 +141,7 @@ public class TransactionsController : ControllerBase
     }
 
     /// <summary>
-    /// Get council spending summary (e.g., /api/transactions/summary?council=salford)
+    /// Get council spending summary 
     /// </summary>
     [HttpGet("summary")]
     public async Task<IActionResult> GetSummary([FromQuery] string council)
@@ -185,7 +171,7 @@ public class TransactionsController : ControllerBase
     }
 
     /// <summary>
-    /// Get transaction details by ID (e.g., /api/transactions/12345)
+    /// Get transaction details by ID 
     /// </summary>
     [HttpGet("{id}")]
     public async Task<IActionResult> GetTransactionDetails(int id)
@@ -209,10 +195,8 @@ public class TransactionsController : ControllerBase
                 var key = property.Name;
                 var value = property.Value.GetString() ?? "";
 
-
                 if (key.Equals("Transaction Number", StringComparison.OrdinalIgnoreCase))
                 {
-
                     value = value
                         .Replace("£", "")
                         .Replace(",", "")
@@ -231,9 +215,8 @@ public class TransactionsController : ControllerBase
         });
     }
 
-
     /// <summary>
-    /// Get available fiscal years for a council
+    /// Get available fiscal years 
     /// </summary>
     [HttpGet("fiscal-years")]
     public async Task<IActionResult> GetAvailableFiscalYears([FromQuery] string? council = null)
@@ -250,6 +233,8 @@ public class TransactionsController : ControllerBase
             councilId = councilEntity.Id;
         }
 
+        // For now, keep using PostgreSQL for fiscal years
+        // TODO: Could implement faceting in Azure Search for this
         var fiscalYears = await _transactionRepository.GetAvailableFiscalYearsAsync(councilId);
 
         return Ok(new
@@ -258,67 +243,51 @@ public class TransactionsController : ControllerBase
             FiscalYears = fiscalYears.Select(fy => new
             {
                 Value = fy,
-                Label = $"{fy}-{(fy + 1).ToString().Substring(2)}" // e.g., "2024-25"
+                Label = $"{fy}-{(fy + 1).ToString().Substring(2)}"
             })
         });
     }
 
-
     /// <summary>
-    /// Export transactions as CSV
+    /// Export transactions as CSV - NOW USES AZURE SEARCH
     /// </summary>
     [HttpGet("export")]
     public async Task<IActionResult> ExportTransactions(
         [FromQuery] string? council = null,
-        [FromQuery] List<int>? councilIds = null,
         [FromQuery] int? fiscalYear = null,
-        [FromQuery] DateTime? startDate = null,
-        [FromQuery] DateTime? endDate = null,
-        [FromQuery] decimal? minAmount = null,
-        [FromQuery] decimal? maxAmount = null,
-        [FromQuery] string? vendorSearch = null,
-        [FromQuery] string? category = null)
+        [FromQuery] string? vendorSearch = null)
     {
-        if (!string.IsNullOrEmpty(council) && (councilIds == null || !councilIds.Any()))
+        int? councilId = null;
+
+        if (!string.IsNullOrEmpty(council))
         {
             var councilEntity = await _councilRepository.GetBySlugAsync(council);
             if (councilEntity == null)
             {
                 return NotFound(new { message = $"Council '{council}' not found" });
             }
-            councilIds = new List<int> { councilEntity.Id };
+            councilId = councilEntity.Id;
         }
 
-        DateTime? startDateUtc = startDate.HasValue
-            ? DateTime.SpecifyKind(startDate.Value, DateTimeKind.Utc)
-            : null;
+        // Use Azure Search to get all matching transactions
+        var searchQuery = new SearchQueryDto
+        {
+            SearchText = vendorSearch,
+            CouncilId = councilId,
+            FiscalYear = fiscalYear,
+            Page = 1,
+            PageSize = 10000 // Max for export
+        };
 
-        DateTime? endDateUtc = endDate.HasValue
-            ? DateTime.SpecifyKind(endDate.Value, DateTimeKind.Utc)
-            : null;
-
-        // Get ALL transactions
-        var (transactions, _) = await _transactionRepository.GetFilteredTransactionsAsync(
-            councilIds,
-            startDateUtc,
-            endDateUtc,
-            minAmount,
-            maxAmount,
-            vendorSearch,
-            category,
-            fiscalYear,
-            "date",
-            "desc",
-            1,
-            int.MaxValue); 
+        var searchResults = await _searchService.SearchTransactionsAsync(searchQuery);
 
         // Build CSV
         var csv = new StringBuilder();
         csv.AppendLine("Date,Vendor,Amount,Currency,Category,Purpose,Council");
 
-        foreach (var t in transactions)
+        foreach (var t in searchResults.Results)
         {
-            csv.AppendLine($"\"{t.ExtractedDate:yyyy-MM-dd}\",\"{EscapeCsv(t.ExtractedVendor)}\",\"{t.ExtractedAmount?.Amount ?? 0}\",\"{t.ExtractedAmount?.Currency ?? "GBP"}\",\"{EscapeCsv(t.ExtractedCategory)}\",\"{EscapeCsv(t.ExtractedPurpose)}\",\"{t.Council.DisplayName}\"");
+            csv.AppendLine($"\"{t.ExtractedDate:yyyy-MM-dd}\",\"{EscapeCsv(t.ExtractedVendor)}\",\"{t.ExtractedAmount}\",\"GBP\",\"{EscapeCsv(t.ExtractedCategory)}\",\"{EscapeCsv(t.ExtractedPurpose)}\",\"{t.CouncilName}\"");
         }
 
         var bytes = Encoding.UTF8.GetBytes(csv.ToString());
@@ -332,6 +301,4 @@ public class TransactionsController : ControllerBase
         if (string.IsNullOrEmpty(value)) return "";
         return value.Replace("\"", "\"\"");
     }
-
-
 }

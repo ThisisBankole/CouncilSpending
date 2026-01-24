@@ -17,6 +17,7 @@ export interface Transaction {
   amount: number;
   category: string;
   purpose?: string;
+  councilName: string;
 }
 
 export interface Vendor {
