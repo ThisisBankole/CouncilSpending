@@ -413,7 +413,7 @@ export default function TransactionsPage() {
                           <div className="flex justify-between items-start">
                             <div className="flex-1">
 
-                              <div className="text-sm text-brand-charcoal font-normal">
+                              <div className="text-xs text-brand-charcoal font-normal">
                                 {transaction.councilName}
                               </div>
 
