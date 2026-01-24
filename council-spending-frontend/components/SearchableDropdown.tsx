@@ -67,7 +67,7 @@ export default function SearchableDropdown({
       </button>
 
       {isOpen && (
-        <div className="absolute z-50 w-full mt-1 bg-brand-gray-800 border border-brand-gray-700 rounded-md shadow-xl max-h-80 overflow-hidden">
+        <div className="absolute z-50 w-full mt-1 bg-[#F5F1ED] border border-brand-gray-300 rounded-md shadow-lg max-h-60 md:max-h-80 overflow-hidden">
           {/* Search Input */}
           <div className="p-2 border-b border-brand-gray-700">
             <div className="relative">
@@ -77,7 +77,7 @@ export default function SearchableDropdown({
                 placeholder="Search..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 bg-brand-gray-900 border border-brand-gray-700 text-gray-100 rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm placeholder:text-brand-gray-400"
+                className="w-full pl-8 md:pl-9 pr-3 py-1.5 md:py-2 bg-white border border-brand-gray-300 text-stone-900 rounded-md focus:ring-2 focus:ring-brand-black text-xs md:text-sm placeholder:text-stone-500"
                 autoFocus
               />
             </div>
@@ -95,18 +95,18 @@ export default function SearchableDropdown({
                   key={option.value}
                   type="button"
                   onClick={() => handleSelect(option.value)}
-                  className="w-full flex items-center justify-between px-4 py-2.5 text-sm text-left hover:bg-brand-gray-700 transition-colors group"
+                  className="w-full flex items-center justify-between px-3 md:px-4 py-2 md:py-2.5 text-xs md:text-sm text-left hover:bg-[#E5DCD3] transition-colors"
                 >
                   <div className="flex items-center gap-2 flex-1">
                     {value === option.value && (
                       <Check className="w-4 h-4 text-teal-400 flex-shrink-0" />
                     )}
-                    <span className={`${value === option.value ? 'text-teal-400 font-medium' : 'text-gray-100'}`}>
+                    <span className={`${value === option.value ? 'text-stone-950 font-bold' : 'text-stone-900'} truncate`}>
                       {option.label}
                     </span>
                   </div>
                   {option.count !== undefined && (
-                    <span className="ml-2 px-2 py-0.5 bg-brand-gray-900 text-brand-gray-400 text-xs rounded group-hover:bg-brand-gray-950">
+                    <span className="ml-1 md:ml-2 px-1.5 md:px-2 py-0.5 bg-stone-300 text-stone-700 text-[10px] md:text-xs rounded font-medium whitespace-nowrap">
                       {option.count.toLocaleString()}
                     </span>
                   )}
