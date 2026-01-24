@@ -58,7 +58,7 @@ export default function SearchableDropdown({
         type="button"
         onClick={() => !disabled && setIsOpen(!isOpen)}
         disabled={disabled}
-        className="w-full flex items-center justify-between pl-4 pr-3 py-2.5 bg-[#F5F1ED] border border-brand-gray-300 text-stone-900 rounded-md focus:ring-2 focus:ring-brand-black focus:border-transparent text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#E5DCD3] transition-colors"
+        className="w-full flex items-center justify-between pl-4 pr-3 py-2.5 bg-[#F5F1ED] border border-brand-gray-300 text-stone-900 rounded-md focus:ring-2 focus:ring-brand-black focus:border-transparent text-base disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#E5DCD3] transition-colors"
       >
         <span className={!selectedOption ? 'text-brand-gray-400' : ''}>
           {selectedOption?.label || placeholder}
@@ -77,7 +77,7 @@ export default function SearchableDropdown({
                 placeholder="Search..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-8 md:pl-9 pr-3 py-1.5 md:py-2 bg-white border border-brand-gray-300 text-stone-900 rounded-md focus:ring-2 focus:ring-brand-black text-xs md:text-sm placeholder:text-stone-500"
+                className="w-full pl-8 md:pl-9 pr-3 py-1.5 md:py-2 bg-white border border-brand-gray-300 text-stone-900 rounded-md focus:ring-2 focus:ring-brand-black text-base placeholder:text-stone-500"
                 autoFocus
               />
             </div>
