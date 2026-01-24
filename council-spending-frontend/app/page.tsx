@@ -12,7 +12,6 @@ interface Council {
   slug: string;
   displayName: string;
   transactionCount: number;
-
 }
 
 interface FiscalYear {
@@ -88,7 +87,7 @@ export default function TransactionsPage() {
         const data = await getCouncilTransactions(selectedCouncil, {
           page: currentPage,
           pageSize,
-          fiscalYear: selectedFiscalYear, // undefined = all fiscal years
+          fiscalYear: selectedFiscalYear,
           vendorSearch: searchTerm,
         });
 
@@ -165,14 +164,14 @@ export default function TransactionsPage() {
   return (
     <>
       <Navigation />
-      <div className="min-h-screen bg-brand-gray-900 py-8 px-4">
+      <div className="min-h-screen bg-background py-8 px-4">
         <div className="max-w-7xl mx-auto">
 
           <div className="mb-8">
-            <h1 className="text-3xl font-bold text-white mb-3">
+            <h1 className="text-3xl font-bold text-brand-charcoal mb-3">
               Council Spending Database
             </h1>
-            <p className="text-brand-gray-400 text-base leading-relaxed max-w-6xl">
+            <p className="text-brand-gray-600 text-base leading-relaxed max-w-6xl">
               Search how local councils in the UK spend public money. The data comes from spending records published by local authorities across England. Each council publishes transactions over £250 and £500, showing payments to suppliers, vendors, and service providers.
             </p>
           </div>
@@ -181,13 +180,13 @@ export default function TransactionsPage() {
           <div className="mb-4">
             <form onSubmit={handleSearch}>
               <div className="relative">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-gray-400 w-5 h-5" />
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-gray-500 w-5 h-5" />
                 <input
                   type="text"
                   placeholder="Search Council spending..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-12 pr-4 py-4 bg-white/5 border border-brand-gray-700 text-gray-100 rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent placeholder:text-brand-gray-400 text-base"
+                  className="w-full pl-12 pr-4 py-4 bg-[#F5F1ED] border border-brand-gray-300 text-brand-charcoal rounded-md focus:ring-2 focus:ring-brand-black focus:border-transparent placeholder:text-brand-gray-500 text-base shadow-sm"
                 />
               </div>
             </form>
@@ -205,6 +204,7 @@ export default function TransactionsPage() {
               value={selectedCouncil}
               onChange={setSelectedCouncil}
               placeholder="Local Councils"
+            
             />
 
             {/* Fiscal Year Dropdown */}
@@ -214,7 +214,7 @@ export default function TransactionsPage() {
                 value={selectedFiscalYear || ''}
                 onChange={(e) => setSelectedFiscalYear(e.target.value ? parseInt(e.target.value) : undefined)}
                 disabled={!selectedCouncil || fiscalYears.length === 0}
-                className="appearance-none pl-4 pr-10 py-2.5 bg-white/5 border border-brand-gray-700 text-gray-100 rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm min-w-[200px] disabled:opacity-50 disabled:cursor-not-allowed"
+                className="appearance-none pl-4 pr-10 py-2.5 bg-[#F5F1ED] border border-brand-gray-300 text-stone-900 rounded-md focus:ring-2 focus:ring-brand-black focus:border-transparent text-sm min-w-[200px] disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
               >
                 <option value="">Fiscal Year</option>
                 {fiscalYears.map((fy) => (
@@ -223,7 +223,7 @@ export default function TransactionsPage() {
                   </option>
                 ))}
               </select>
-              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-gray-400 pointer-events-none" />
+              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-gray-500 pointer-events-none" />
             </div>
           </div>
 
@@ -231,11 +231,11 @@ export default function TransactionsPage() {
           {(selectedCouncil || selectedFiscalYear || searchTerm) && (
             <div className="mb-6 flex flex-wrap gap-2">
               {selectedCouncil && (
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-teal-500/10 border border-teal-500/20 rounded-md text-sm text-teal-400">
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-black/5 border border-black/10 rounded-md text-sm text-brand-black">
                   <span>{selectedCouncilName}</span>
                   <button
                     onClick={clearCouncil}
-                    className="hover:text-teal-300"
+                    className="hover:text-brand-charcoal"
                     aria-label="Clear council filter"
                   >
                     <X className="w-4 h-4" />
@@ -243,11 +243,11 @@ export default function TransactionsPage() {
                 </div>
               )}
               {selectedFiscalYear && (
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-teal-500/10 border border-teal-500/20 rounded-md text-sm text-teal-400">
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-black/5 border border-black/10 rounded-md text-sm text-brand-black">
                   <span>FY {selectedFiscalYearLabel}</span>
                   <button
                     onClick={clearFiscalYear}
-                    className="hover:text-teal-300"
+                    className="hover:text-brand-charcoal"
                     aria-label="Clear fiscal year filter"
                   >
                     <X className="w-4 h-4" />
@@ -255,11 +255,11 @@ export default function TransactionsPage() {
                 </div>
               )}
               {searchTerm && (
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-teal-500/10 border border-teal-500/20 rounded-md text-sm text-teal-400">
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-black/5 border border-black/10 rounded-md text-sm text-brand-black">
                   <span>&quot;{searchTerm}&quot;</span>
                   <button
                     onClick={clearSearch}
-                    className="hover:text-teal-300"
+                    className="hover:text-brand-charcoal"
                     aria-label="Clear search"
                   >
                     <X className="w-4 h-4" />
@@ -269,236 +269,234 @@ export default function TransactionsPage() {
             </div>
           )}
 
-          {/* Results Count */}
+          {/* Results Count and Download */}
           {selectedCouncil && transactions.length > 0 && (
             <div className="mb-4 flex items-center justify-between">
-              <p className="text-brand-gray-400 text-sm">
+              <p className="text-brand-gray-600 text-sm">
                 {totalCount.toLocaleString()} results
               </p>
-              <a                 
+               <a
                 href={getExportUrl({
                   council: selectedCouncil,
                   fiscalYear: selectedFiscalYear,
                   search: searchTerm,
                 })}
                 download
-                className="inline-flex items-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-500 text-white rounded-md transition-colors text-sm font-medium"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-brand-black hover:bg-brand-charcoal text-white rounded-md transition-colors text-sm font-medium shadow-sm"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
-                Download Results
+                Download Results (CSV)
               </a>
-                  </div>
-
-
+            </div>
           )}
 
-              {/* Empty State */}
-              {!selectedCouncil && (
-                <div className="bg-brand-gray-800 rounded-lg shadow-md p-12 text-center border border-brand-gray-700 mt-8">
-                  <p className="text-brand-gray-400 text-lg">
-                    Not sure where to start? Try searching for{' '}
-                    <button
-                      onClick={() => {
-                        setSearchTerm('Care');
-                        if (councils.length > 0) setSelectedCouncil(councils[0].slug);
-                      }}
-                      className="text-teal-400 hover:text-teal-300 underline"
-                    >
-                      &apos;Care&apos;
-                    </button>
-                  </p>
+          {/* Empty State */}
+          {!selectedCouncil && (
+            <div className="bg-[#F5F1ED] rounded-lg shadow-sm p-12 text-center border border-brand-gray-300 mt-8">
+              <p className="text-brand-gray-600 text-lg">
+                Not sure where to start? Try searching for{' '}
+                <button
+                  onClick={() => {
+                    setSearchTerm('Care');
+                    if (councils.length > 0) setSelectedCouncil(councils[0].slug);
+                  }}
+                  className="text-brand-black hover:text-brand-charcoal underline font-medium"
+                >
+                  &apos;Care&apos;
+                </button>
+              </p>
+            </div>
+          )}
+
+          {/* Results Section */}
+          {selectedCouncil && (
+            <>
+              {error && (
+                <div className="bg-red-50 border border-red-300 text-red-800 px-4 py-3 rounded-lg mb-6">
+                  {error}
                 </div>
               )}
 
-              {/* Results Section */}
-              {selectedCouncil && (
+              {loading && (
+                <div className="bg-[#D1C6BA] rounded-lg shadow-sm p-12 text-center border border-brand-gray-300">
+                  <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-brand-black"></div>
+                  <p className="mt-4 text-brand-gray-600 font-normal">Loading transactions...</p>
+                </div>
+              )}
+
+              {!loading && !error && (
                 <>
-                  {error && (
-                    <div className="bg-red-900/20 border border-red-700 text-red-200 px-4 py-3 rounded-lg mb-6">
-                      {error}
-                    </div>
-                  )}
-
-                  {loading && (
-                    <div className="bg-brand-gray-800 rounded-lg shadow-md p-12 text-center border border-brand-gray-700">
-                      <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-teal-500"></div>
-                      <p className="mt-4 text-brand-gray-400 font-normal">Loading transactions...</p>
-                    </div>
-                  )}
-
-                  {!loading && !error && (
-                    <>
-                      {/* Desktop Table */}
-                      <div className="hidden md:block bg-brand-gray-800 rounded-lg shadow-md overflow-hidden border border-brand-gray-700">
-                        <table className="min-w-full divide-y divide-brand-gray-700">
-                          <thead className="bg-brand-gray-900">
-                            <tr>
-                              <th className="px-6 py-3 text-left text-xs font-medium text-brand-gray-400 uppercase tracking-wider">
-                                Date
-                              </th>
-                              <th className="px-6 py-3 text-left text-xs font-medium text-brand-gray-400 uppercase tracking-wider">
-                                Vendor
-                              </th>
-                              <th className="px-6 py-3 text-right text-xs font-medium text-brand-gray-400 uppercase tracking-wider">
-                                Amount
-                              </th>
-                              <th className="px-6 py-3 text-left text-xs font-medium text-brand-gray-400 uppercase tracking-wider">
-                                Category
-                              </th>
-                              <th className="px-6 py-3 text-left text-xs font-medium text-brand-gray-400 uppercase tracking-wider">
-                                Purpose
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody className="bg-brand-gray-800 divide-y divide-brand-gray-700">
-                            {transactions.length === 0 ? (
-                              <tr>
-                                <td colSpan={5} className="px-6 py-12 text-center text-brand-gray-400">
-                                  No transactions found.
-                                </td>
-                              </tr>
-                            ) : (
-                              transactions.map((transaction) => (
-                                <tr
-                                  key={transaction.id}
-                                  onClick={() => handleRowClick(transaction.id)}
-                                  className="hover:bg-brand-gray-700 cursor-pointer transition-colors"
-                                >
-                                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-100">
-                                    {formatDate(transaction.date)}
-                                  </td>
-                                  <td className="px-6 py-4 text-sm text-gray-100">
-                                    {transaction.vendor}
-                                  </td>
-                                  <td className="px-6 py-4 whitespace-nowrap text-sm text-right font-semibold text-white">
-                                    {formatCurrency(transaction.amount)}
-                                  </td>
-                                  <td className="px-6 py-4 text-sm text-brand-gray-300">
-                                    {transaction.category || '-'}
-                                  </td>
-                                  <td className="px-6 py-4 text-sm text-brand-gray-300">
-                                    {transaction.purpose || '-'}
-                                  </td>
-                                </tr>
-                              ))
-                            )}
-                          </tbody>
-                        </table>
-                      </div>
-
-                      {/* Mobile Cards */}
-                      <div className="md:hidden space-y-3">
+                  {/* Desktop Table */}
+                  <div className="hidden md:block bg-[#F5F1ED] rounded-lg shadow-sm overflow-hidden border border-brand-gray-300">
+                    <table className="min-w-full divide-y divide-brand-gray-300">
+                      <thead className="bg-brand-gray-100">
+                        <tr>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-brand-gray-700 uppercase tracking-wider">
+                            Date
+                          </th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-brand-gray-700 uppercase tracking-wider">
+                            Vendor
+                          </th>
+                          <th className="px-6 py-3 text-right text-xs font-medium text-brand-gray-700 uppercase tracking-wider">
+                            Amount
+                          </th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-brand-gray-700 uppercase tracking-wider">
+                            Category
+                          </th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-brand-gray-700 uppercase tracking-wider">
+                            Purpose
+                          </th>
+                        </tr>
+                      </thead>
+                     <tbody className="bg-[#F5F1ED] divide-y divide-brand-gray-300">
                         {transactions.length === 0 ? (
-                          <div className="bg-brand-gray-800 rounded-lg p-6 text-center text-brand-gray-400 border border-brand-gray-700">
-                            No transactions found.
-                          </div>
+                          <tr>
+                            <td colSpan={5} className="px-6 py-12 text-center text-brand-gray-600">
+                              No transactions found.
+                            </td>
+                          </tr>
                         ) : (
                           transactions.map((transaction) => (
-                            <div
+                            <tr
                               key={transaction.id}
                               onClick={() => handleRowClick(transaction.id)}
-                              className="bg-brand-gray-800 rounded-lg p-4 space-y-2 cursor-pointer hover:bg-brand-gray-700 transition-colors border border-brand-gray-700"
+                              className="hover:bg-brand-gray-200 cursor-pointer transition-colors"
                             >
-                              <div className="flex justify-between items-start">
-                                <div className="flex-1">
-                                  <div className="text-sm text-gray-100 font-medium">
-                                    {transaction.vendor}
-                                  </div>
-                                  <div className="text-xs text-brand-gray-400 mt-1">
-                                    {formatDate(transaction.date)}
-                                  </div>
-                                </div>
-                                <div className="text-right">
-                                  <div className="text-sm font-semibold text-white">
-                                    {formatCurrency(transaction.amount)}
-                                  </div>
-                                </div>
-                              </div>
-                              {transaction.category && (
-                                <div className="text-xs text-brand-gray-400">
-                                  <span className="text-brand-gray-500">Category:</span> {transaction.category}
-                                </div>
-                              )}
-                            </div>
+                              <td className="px-6 py-4 whitespace-nowrap text-sm text-brand-charcoal">
+                                {formatDate(transaction.date)}
+                              </td>
+                              <td className="px-6 py-4 text-sm text-brand-charcoal">
+                                {transaction.vendor}
+                              </td>
+                              <td className="px-6 py-4 whitespace-nowrap text-sm text-right font-semibold text-brand-black">
+                                {formatCurrency(transaction.amount)}
+                              </td>
+                              <td className="px-6 py-4 text-sm text-brand-gray-600">
+                                {transaction.category || '-'}
+                              </td>
+                              <td className="px-6 py-4 text-sm text-brand-gray-600">
+                                {transaction.purpose || '-'}
+                              </td>
+                            </tr>
                           ))
                         )}
-                      </div>
+                      </tbody>
+                    </table>
+                  </div>
 
-                      {/* Pagination */}
-                      {totalPages > 1 && (
-                        <div className="mt-6 flex items-center justify-center gap-2">
-                          <button
-                            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                            disabled={currentPage === 1}
-                            className="px-4 py-2 bg-white/5 border border-brand-gray-700 text-gray-100 rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-white/10 transition-colors text-sm"
-                          >
-                            Previous
-                          </button>
-                          <span className="text-sm text-brand-gray-400">
-                            Page {currentPage} of {totalPages}
-                          </span>
-                          <button
-                            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                            disabled={currentPage === totalPages}
-                            className="px-4 py-2 bg-white/5 border border-brand-gray-700 text-gray-100 rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-white/10 transition-colors text-sm"
-                          >
-                            Next
-                          </button>
+                  {/* Mobile Cards */}
+                  <div className="md:hidden space-y-3">
+                    {transactions.length === 0 ? (
+                      <div className="bg-white rounded-lg p-6 text-center text-brand-gray-600 border border-brand-gray-300 shadow-sm">
+                        No transactions found.
+                      </div>
+                    ) : (
+                      transactions.map((transaction) => (
+                        <div
+                          key={transaction.id}
+                          onClick={() => handleRowClick(transaction.id)}
+                         className="bg-[#F5F1ED] rounded-lg p-4 space-y-2 cursor-pointer hover:bg-[#E5DCD3] transition-colors border border-brand-gray-300 shadow-sm"
+                        >
+                          <div className="flex justify-between items-start">
+                            <div className="flex-1">
+                              <div className="text-sm text-brand-charcoal font-medium">
+                                {transaction.vendor}
+                              </div>
+                              <div className="text-xs text-brand-gray-600 mt-1">
+                                {formatDate(transaction.date)}
+                              </div>
+                            </div>
+                            <div className="text-right">
+                              <div className="text-sm font-semibold text-brand-black">
+                                {formatCurrency(transaction.amount)}
+                              </div>
+                            </div>
+                          </div>
+                          {transaction.category && (
+                            <div className="text-xs text-brand-gray-600">
+                              <span className="text-brand-gray-500">Category:</span> {transaction.category}
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </>
+                      ))
+                    )}
+                  </div>
+
+                  {/* Pagination */}
+                  {totalPages > 1 && (
+                    <div className="mt-6 flex items-center justify-center gap-2">
+                      <button
+                        onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                        disabled={currentPage === 1}
+                        className="px-4 py-2 bg-white border border-brand-gray-300 text-brand-charcoal rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-brand-gray-200 transition-colors text-sm shadow-sm"
+                      >
+                        Previous
+                      </button>
+                      <span className="text-sm text-brand-gray-600">
+                        Page {currentPage} of {totalPages}
+                      </span>
+                      <button
+                        onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                        disabled={currentPage === totalPages}
+                        className="px-4 py-2 bg-white border border-brand-gray-300 text-brand-charcoal rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-brand-gray-200 transition-colors text-sm shadow-sm"
+                      >
+                        Next
+                      </button>
+                    </div>
                   )}
                 </>
               )}
-            </div>
+            </>
+          )}
+        </div>
       </div>
 
-        {/* Transaction Details Modal */}
-        {selectedTransaction && (
-          <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
-            <div className="bg-brand-gray-800 rounded-lg shadow-xl max-w-2xl w-full max-h-[80vh] overflow-hidden border border-brand-gray-700">
-              <div className="flex items-center justify-between p-6 border-b border-brand-gray-700">
-                <h3 className="text-xl font-semibold text-gray-100">
-                  Transaction Details
-                </h3>
-                <button
-                  onClick={closeModal}
-                  className="text-brand-gray-400 hover:text-teal-400 transition-colors"
-                  aria-label="Close modal"
-                >
-                  <X className="w-6 h-6" />
-                </button>
-              </div>
+      {/* Transaction Details Modal */}
+      {selectedTransaction && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[80vh] overflow-hidden border border-brand-gray-300">
+            <div className="flex items-center justify-between p-6 border-b border-brand-gray-300">
+              <h3 className="text-xl font-semibold text-brand-charcoal">
+                Transaction Details
+              </h3>
+              <button
+                onClick={closeModal}
+                className="text-brand-gray-600 hover:text-brand-black transition-colors"
+                aria-label="Close modal"
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </div>
 
-              <div className="p-6 overflow-y-auto max-h-[calc(80vh-100px)]">
-                <p className="text-sm text-brand-gray-400 mb-4">{selectedTransaction.councilName}</p>
+            <div className="p-6 overflow-y-auto max-h-[calc(80vh-100px)]">
+              <p className="text-sm text-brand-gray-600 mb-4">{selectedTransaction.councilName}</p>
 
-                <div className="space-y-3">
-                  {Object.entries(selectedTransaction.nativeData).map(([key, value]) => (
-                    <div key={key} className="border-b border-brand-gray-700 pb-2">
-                      <dl>
-                        <dt className="text-sm font-medium text-brand-gray-400">{key}</dt>
-                        <dd className="mt-1 text-sm text-gray-100 break-all">{value || '-'}</dd>
-                      </dl>
-                    </div>
-                  ))}
-                </div>
+              <div className="space-y-3">
+                {Object.entries(selectedTransaction.nativeData).map(([key, value]) => (
+                  <div key={key} className="border-b border-brand-gray-300 pb-2">
+                    <dl>
+                      <dt className="text-sm font-medium text-brand-gray-600">{key}</dt>
+                      <dd className="mt-1 text-sm text-brand-charcoal break-all">{value || '-'}</dd>
+                    </dl>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Loading Details Modal */}
-        {loadingDetails && (
-          <div className="fixed inset-0 bg-black/75 flex items-center justify-center z-50">
-            <div className="bg-brand-gray-800 rounded-lg p-8 border border-brand-gray-700">
-              <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-teal-500"></div>
-              <p className="mt-4 text-brand-gray-400">Loading details...</p>
-            </div>
+      {/* Loading Details Modal */}
+      {loadingDetails && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-8 border border-brand-gray-300 shadow-xl">
+            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-brand-black"></div>
+            <p className="mt-4 text-brand-gray-600">Loading details...</p>
           </div>
-        )}
-      </>
-      );
+        </div>
+      )}
+    </>
+  );
 }

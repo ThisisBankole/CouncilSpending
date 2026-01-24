@@ -10,12 +10,12 @@ export default function Navigation() {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <nav className="bg-brand-gray-800 border-b border-brand-gray-700">
+    <nav className="bg-[#C9BEB2] border-b border-stone-300 shadow-sm">
       <div className="max-w-7xl mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
-          <Link href="/" className="text-xl font-bold text-gray-100">
-            Council Listener
+          <Link href="/" className="text-xl font-bold text-stone-900">
+            public listener
           </Link>
 
           {/* Desktop Navigation */}
@@ -24,8 +24,8 @@ export default function Navigation() {
               href="/"
               className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
                 pathname === '/'
-                  ? 'text-teal-400 font-semibold'
-                  : 'text-brand-gray-300 hover:text-teal-300'
+                  ? 'text-stone-950 font-semibold bg-stone-200'
+                  : 'text-stone-600 hover:text-stone-950 hover:bg-stone-200'
               }`}
             >
               Spending Database
@@ -34,8 +34,8 @@ export default function Navigation() {
               href="/coverage"
               className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
                 pathname === '/coverage'
-                  ? 'text-teal-400 font-semibold'
-                  : 'text-brand-gray-300 hover:text-teal-300'
+                  ? 'text-stone-950 font-semibold bg-stone-200'
+                  : 'text-stone-600 hover:text-stone-950 hover:bg-stone-200'
               }`}
             >
               Coverage
@@ -45,7 +45,7 @@ export default function Navigation() {
           {/* Mobile Hamburger Button */}
           <button
             onClick={() => setIsOpen(!isOpen)}
-            className="md:hidden p-2 rounded-md text-brand-gray-300 hover:text-teal-400 hover:bg-brand-gray-700 transition-colors"
+            className="md:hidden p-2 rounded-md text-stone-600 hover:text-stone-950 hover:bg-stone-200 transition-colors"
             aria-label="Toggle menu"
           >
             {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -61,19 +61,19 @@ export default function Navigation() {
                 onClick={() => setIsOpen(false)}
                 className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
                   pathname === '/'
-                    ? 'text-teal-400 font-semibold bg-brand-gray-700'
-                    : 'text-brand-gray-300 hover:text-teal-300 hover:bg-brand-gray-700'
+                    ? 'text-stone-950 font-semibold bg-stone-200'
+                    : 'text-stone-600 hover:text-stone-950 hover:bg-stone-200'
                 }`}
               >
-                Transactions
+                Spending Database
               </Link>
               <Link
                 href="/coverage"
                 onClick={() => setIsOpen(false)}
                 className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
                   pathname === '/coverage'
-                    ? 'text-teal-400 font-semibold bg-brand-gray-700'
-                    : 'text-brand-gray-300 hover:text-teal-300 hover:bg-brand-gray-700'
+                    ? 'text-stone-950 font-semibold bg-stone-200'
+                    : 'text-stone-600 hover:text-stone-950 hover:bg-stone-200'
                 }`}
               >
                 Coverage

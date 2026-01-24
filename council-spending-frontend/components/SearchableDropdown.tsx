@@ -58,7 +58,7 @@ export default function SearchableDropdown({
         type="button"
         onClick={() => !disabled && setIsOpen(!isOpen)}
         disabled={disabled}
-        className="w-full flex items-center justify-between pl-4 pr-3 py-2.5 bg-white/5 border border-brand-gray-700 text-gray-100 rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-white/10 transition-colors"
+        className="w-full flex items-center justify-between pl-4 pr-3 py-2.5 bg-[#F5F1ED] border border-brand-gray-300 text-stone-900 rounded-md focus:ring-2 focus:ring-brand-black focus:border-transparent text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#E5DCD3] transition-colors"
       >
         <span className={!selectedOption ? 'text-brand-gray-400' : ''}>
           {selectedOption?.label || placeholder}

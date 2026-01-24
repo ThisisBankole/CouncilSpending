@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Council Listener",
-  description: "Track public spending across UK local councils.",
+  title: "public listener",
+  description: "Track public spending across UK.",
 };
 
 export default function RootLayout({
