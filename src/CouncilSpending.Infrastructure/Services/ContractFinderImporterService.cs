@@ -63,7 +63,6 @@ public class ContractFinderImporterService
 
         _logger.LogInformation("Import complete. Total contracts imported: {Total}", totalImported);
 
-        // ADD THIS: Index new contracts to Azure Search
         if (newContractsForIndexing.Any())
         {
             _logger.LogInformation("Indexing {Count} new contracts to Azure Search", newContractsForIndexing.Count);

@@ -23,6 +23,7 @@ interface Contract {
 interface Organisation {
     id: number;
     name: string;
+    contractCount: number;
 }
 
 export default function PublicSpendingPage() {
@@ -203,7 +204,8 @@ export default function PublicSpendingPage() {
                         <SearchableDropdown
                             options={otherOrgs.map(org => ({
                                 value: org.name,
-                                label: org.name
+                                label: org.name,
+                                count: org.contractCount 
                             }))}
                             value={selectedOrg}
                             onChange={(value) => {
@@ -218,7 +220,8 @@ export default function PublicSpendingPage() {
                         <SearchableDropdown
                             options={councils.map(council => ({
                                 value: council.name,
-                                label: council.name
+                                label: council.name,
+                                count: council.contractCount
                             }))}
                             value={selectedCouncil}
                             onChange={(value) => {

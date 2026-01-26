@@ -52,8 +52,8 @@ public class AwardedContractsController : ControllerBase
                 SearchText = search,
                 Organisation = organisation,
                 FiscalYear = fiscalYear,
-                MinValue = minValue,     
-                MaxValue = maxValue,      
+                MinValue = minValue,
+                MaxValue = maxValue,
                 Page = page,
                 PageSize = pageSize
             };
@@ -97,9 +97,14 @@ public class AwardedContractsController : ControllerBase
     public async Task<IActionResult> GetOrganisations()
     {
         var organisations = await _context.PublicBodies
-            .OrderBy(p => p.Name)
-            .Select(p => new { p.Id, p.Name })
-            .ToListAsync();
+         .Select(p => new
+         {
+             p.Id,
+             p.Name,
+             ContractCount = _context.AwardedContracts.Count(c => c.PublicBodyId == p.Id)
+         })
+         .OrderBy(p => p.Name)
+         .ToListAsync();
 
         return Ok(organisations);
     }

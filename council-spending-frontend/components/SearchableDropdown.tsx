@@ -67,7 +67,7 @@ export default function SearchableDropdown({
       </button>
 
       {isOpen && (
-        <div className="absolute z-50 w-full min-w-[400px] mt-1 bg-[#F5F1ED] border border-brand-gray-300 rounded-md shadow-lg max-h-60 md:max-h-80 overflow-hidden">
+        <div className="absolute z-50 w-full min-w-[420px] mt-1 bg-[#F5F1ED] border border-brand-gray-300 rounded-md shadow-lg max-h-60 md:max-h-80 overflow-hidden">
           {/* Search Input */}
           <div className="p-2 border-b border-brand-gray-700">
             <div className="relative">
@@ -97,16 +97,16 @@ export default function SearchableDropdown({
                   onClick={() => handleSelect(option.value)}
                   className="w-full flex items-center justify-between px-3 md:px-4 py-2 md:py-2.5 text-xs md:text-sm text-left hover:bg-[#E5DCD3] transition-colors"
                 >
-                  <div className="flex items-center gap-2 flex-1">
+                  <div className="flex items-center gap-2 flex-1 min-w-0">
                     {value === option.value && (
                       <Check className="w-4 h-4 text-teal-400 flex-shrink-0" />
                     )}
-                    <span className={`${value === option.value ? 'text-stone-950 font-bold' : 'text-stone-900'} truncate`}>
+                    <span className={`${value === option.value ? 'text-stone-950 font-bold' : 'text-stone-900'} break-words`}>
                       {option.label}
                     </span>
                   </div>
                   {option.count !== undefined && (
-                    <span className="ml-1 md:ml-2 px-1.5 md:px-2 py-0.5 bg-stone-300 text-stone-700 text-[10px] md:text-xs rounded font-medium whitespace-nowrap">
+                    <span className="ml-1 md:ml-2 px-1.5 md:px-2 py-0.5 bg-stone-300 text-stone-700 text-[10px] md:text-xs rounded font-medium whitespace-nowrap flex-shrink-0">
                       {option.count.toLocaleString()}
                     </span>
                   )}
