@@ -11,8 +11,7 @@ public class SpendingDbContextFactory : IDesignTimeDbContextFactory<SpendingDbCo
     {
         var optionsBuilder = new DbContextOptionsBuilder<SpendingDbContext>();
         
-        // Use a default connection string for migrations
-        // Change this to match your local PostgreSQL
+       
         optionsBuilder.UseNpgsql(
             "Host=localhost;Port=5432;Database=council_spending;Username=postgres;Password=aikpokpo");
 

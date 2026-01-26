@@ -21,16 +21,28 @@ export default function Navigation() {
           {/* Desktop Navigation */}
           <div className="hidden md:flex space-x-4">
             <Link
-              href="/"
+              href="/council-spending"
               className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                pathname === '/'
+                pathname === '/council-spending'
                   ? 'text-stone-950 font-semibold bg-stone-200'
                   : 'text-stone-600 hover:text-stone-950 hover:bg-stone-200'
               }`}
             >
-              Spending Database
+              Council Spending Database
             </Link>
+
             <Link
+              href="/public-spending"
+              className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                pathname === '/public-spending'
+                  ? 'text-stone-950 font-semibold bg-stone-200'
+                  : 'text-stone-600 hover:text-stone-950 hover:bg-stone-200'
+              }`}
+            >
+              Public Spending Database
+            </Link>
+
+            {/* <Link
               href="/coverage"
               className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
                 pathname === '/coverage'
@@ -39,7 +51,7 @@ export default function Navigation() {
               }`}
             >
               Coverage
-            </Link>
+            </Link> */}
           </div>
 
           {/* Mobile Hamburger Button */}
@@ -57,17 +69,30 @@ export default function Navigation() {
           <div className="md:hidden pb-4">
             <div className="flex flex-col space-y-2">
               <Link
-                href="/"
+                href="/council-spending"
                 onClick={() => setIsOpen(false)}
                 className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                  pathname === '/'
+                  pathname === '/council-spending'
                     ? 'text-stone-950 font-semibold bg-stone-200'
                     : 'text-stone-600 hover:text-stone-950 hover:bg-stone-200'
                 }`}
               >
-                Spending Database
+                Council Spending Database
               </Link>
+
               <Link
+                href="/public-spending"
+                onClick={() => setIsOpen(false)}
+                className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                  pathname === '/public-spending'
+                    ? 'text-stone-950 font-semibold bg-stone-200'
+                    : 'text-stone-600 hover:text-stone-950 hover:bg-stone-200'
+                }`}
+              >
+                Public Spending Database
+              </Link>
+
+              {/* <Link
                 href="/coverage"
                 onClick={() => setIsOpen(false)}
                 className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
@@ -77,7 +102,7 @@ export default function Navigation() {
                 }`}
               >
                 Coverage
-              </Link>
+              </Link> */}
             </div>
           </div>
         )}

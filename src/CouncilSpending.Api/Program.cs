@@ -90,6 +90,12 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
+using (var scope = app.Services.CreateScope())
+{
+    var contractSearchService = scope.ServiceProvider.GetRequiredService<IContractSearchService>();
+    await contractSearchService.EnsureIndexExistsAsync();
+}
+
 
 app.UseSwagger();
 app.UseSwaggerUI();

@@ -23,6 +23,147 @@ namespace CouncilSpending.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("CouncilSpending.Domain.Entities.AwardedContract", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("ApproachMarketDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("AwardedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("AwardedSupplier")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("AwardedToSme")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("AwardedToVcse")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal>("AwardedValue")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("ContractEnd")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ContractStart")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Coordinates")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CpvCodes")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CpvCodesExtended")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CpvDescription")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CpvDescriptionExpanded")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("NOW()");
+
+                    b.Property<DateTime?>("DeadlineDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<bool>("IsSubNotice")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsSuitableForSme")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsSuitableForVco")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("LastNotifiableUpdate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("NoticeIdentifier")
+                        .HasColumnType("text");
+
+                    b.Property<string>("NoticeStatus")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("NoticeType")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ParentId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Postcode")
+                        .HasColumnType("text");
+
+                    b.Property<int>("PublicBodyId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("PublishedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Region")
+                        .HasColumnType("text");
+
+                    b.Property<string>("RegionText")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Sector")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("NOW()");
+
+                    b.Property<decimal?>("ValueHigh")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("ValueLow")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AwardedDate");
+
+                    b.HasIndex("AwardedSupplier");
+
+                    b.HasIndex("ExternalId")
+                        .IsUnique();
+
+                    b.HasIndex("NoticeStatus");
+
+                    b.HasIndex("PublicBodyId");
+
+                    b.ToTable("AwardedContracts");
+                });
+
             modelBuilder.Entity("CouncilSpending.Domain.Entities.BackgroundJobRun", b =>
                 {
                     b.Property<int>("Id")
@@ -205,6 +346,51 @@ namespace CouncilSpending.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("council_schemas", (string)null);
+                });
+
+            modelBuilder.Entity("CouncilSpending.Domain.Entities.PublicBody", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("NOW()");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("NormalizedName")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("OrganizationType")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Region")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Sector")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("NOW()");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name");
+
+                    b.HasIndex("NormalizedName");
+
+                    b.ToTable("PublicBodies");
                 });
 
             modelBuilder.Entity("CouncilSpending.Domain.Entities.ScrapeJob", b =>
@@ -420,6 +606,17 @@ namespace CouncilSpending.Infrastructure.Migrations
                     b.ToTable("transactions", (string)null);
                 });
 
+            modelBuilder.Entity("CouncilSpending.Domain.Entities.AwardedContract", b =>
+                {
+                    b.HasOne("CouncilSpending.Domain.Entities.PublicBody", "PublicBody")
+                        .WithMany("AwardedContracts")
+                        .HasForeignKey("PublicBodyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("PublicBody");
+                });
+
             modelBuilder.Entity("CouncilSpending.Domain.Entities.CouncilSchema", b =>
                 {
                     b.HasOne("CouncilSpending.Domain.Entities.Council", "Council")
@@ -590,6 +787,11 @@ namespace CouncilSpending.Infrastructure.Migrations
                     b.Navigation("ScrapedFiles");
 
                     b.Navigation("Transactions");
+                });
+
+            modelBuilder.Entity("CouncilSpending.Domain.Entities.PublicBody", b =>
+                {
+                    b.Navigation("AwardedContracts");
                 });
 #pragma warning restore 612, 618
         }

@@ -99,6 +99,11 @@ public static class DependencyInjection
 
         services.AddHostedService<ScraperBackgroundService>();
         services.AddSingleton<ISearchService, AzureSearchService>();
+        services.AddSingleton<IContractSearchService, AzureContractSearchService>();
+        services.AddHttpClient<IContractFinderService, ContractFinderService>();
+        services.AddScoped<ContractFinderImporterService>();
+        services.AddHostedService<ContractFinderBackgroundService>();
+
 
 
 
