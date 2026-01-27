@@ -67,7 +67,7 @@ export default function SearchableDropdown({
       </button>
 
       {isOpen && (
-        <div className="absolute z-50 w-full min-w-[420px] mt-1 bg-[#F5F1ED] border border-brand-gray-300 rounded-md shadow-lg max-h-60 md:max-h-80 overflow-hidden">
+        <div className="absolute z-50 w-full min-w-[320px] md:min-w-[420px] mt-1 bg-[#F5F1ED] border border-brand-gray-300 rounded-md shadow-lg max-h-60 md:max-h-80 overflow-hidden">
           {/* Search Input */}
           <div className="p-2 border-b border-brand-gray-700">
             <div className="relative">

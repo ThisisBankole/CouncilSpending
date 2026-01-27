@@ -12,6 +12,7 @@ public class Council : Entity
     public string WebsiteUrl { get; private set; }
     public TemporalPattern TemporalPattern { get; private set; }
     public FileFormat FileFormat { get; private set; }
+    public int TransactionCount { get; set; } = 0;
     public AccessPattern AccessPattern { get; private set; }
     public DateTime? LastScraped { get; private set; }
     public int? Population { get; private set; }

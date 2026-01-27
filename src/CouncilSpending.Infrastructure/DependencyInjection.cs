@@ -103,6 +103,7 @@ public static class DependencyInjection
         services.AddHttpClient<IContractFinderService, ContractFinderService>();
         services.AddScoped<ContractFinderImporterService>();
         services.AddHostedService<ContractFinderBackgroundService>();
+        services.AddScoped<CouncilStatsService>();
 
 
 

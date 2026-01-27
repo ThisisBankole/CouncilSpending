@@ -263,6 +263,9 @@ namespace CouncilSpending.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("temporal_pattern");
 
+                    b.Property<int>("TransactionCount")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using CouncilSpending.Infrastructure.Persistence;
 using CouncilSpending.Domain.Repositories;
+using CouncilSpending.Infrastructure.Services;
 
 namespace CouncilSpending.Api.Controllers;
 
@@ -35,26 +36,19 @@ public class CouncilsController : ControllerBase
             .OrderBy(c => c.DisplayName)
             .ToListAsync();
 
-        var result = new List<object>();
-
-        foreach (var council in councils)
+        var result = councils.Select(council => new
         {
-            var count = await _transactionRepository.GetCountByCouncilAsync(council.Id);
-
-            result.Add(new
-            {
-                council.Id,
-                council.Slug,
-                council.DisplayName,
-                council.WebsiteUrl,
-                TemporalPattern = council.TemporalPattern.ToString(),
-                FileFormat = council.FileFormat.ToString(),
-                AccessPattern = council.AccessPattern.ToString(),
-                council.Population,
-                council.LastScraped,
-                TransactionCount = count
-            });
-        }
+            council.Id,
+            council.Slug,
+            council.DisplayName,
+            council.WebsiteUrl,
+            TemporalPattern = council.TemporalPattern.ToString(),
+            FileFormat = council.FileFormat.ToString(),
+            AccessPattern = council.AccessPattern.ToString(),
+            council.Population,
+            council.LastScraped,
+            TransactionCount = council.TransactionCount 
+        }).ToList();
 
         return Ok(result);
     }
@@ -221,5 +215,12 @@ public class CouncilsController : ControllerBase
         }
 
         return Ok(councilsWithCounts);
+    }
+
+    [HttpPost("update-council-counts")]
+    public async Task<IActionResult> UpdateCouncilCounts([FromServices] CouncilStatsService statsService)
+    {
+        await statsService.UpdateTransactionCountsAsync();
+        return Ok(new { message = "Transaction counts updated" });
     }
 }
