@@ -178,7 +178,7 @@ export default function PublicSpendingPage() {
                             Public Spending Database
                         </h1>
                         <p className="text-brand-gray-600 text-base leading-relaxed max-w-6xl">
-                            Search awarded contracts from UK public bodies. Data sourced from the government&apos;s Contract Finder service, showing contracts awarded by central government, local authorities, NHS trusts, and other public sector organisations.
+                            Search awarded contracts from UK public bodies. Data sourced from the government&apos;s services, showing contracts awarded by central government, local authorities, NHS trusts, and other public sector organisations.
                         </p>
                     </div>
 

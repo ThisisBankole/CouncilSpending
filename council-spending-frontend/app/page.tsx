@@ -1,30 +1,24 @@
 import Link from 'next/link';
-import { Building2, FileText, BarChart3 } from 'lucide-react';
+import { Building2, FileText } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import AnimatedDots from '@/components/AnimatedDots';
 
 const features = [
     {
-        title: 'Council Spending',
-        description: 'Search spending records from UK local councils. Filter by council, supplier, date, and amount.',
+        title: 'Public Spending',
+        description: 'Clear insight into how public money is spent. Uderstand where your money goes',
         icon: Building2,
-        href: '/council-spending',
+        href: '',
         ready: true,
     },
     {
-        title: 'Public Contracts',
-        description: 'Browse awarded government contracts from Contract Finder. Search by title, supplier, or organization.',
+        title: 'Open Data',
+        description: 'We source the information from public databases and reports by the government.',
         icon: FileText,
-        href: '/public-spending',
+        href: '',
         ready: true,
     },
-    {
-        title: 'Budget Analysis',
-        description: 'Quarterly spending summaries, regional comparisons, and trend analysis across councils.',
-        icon: BarChart3,
-        href: '/analysis',
-        ready: false,
-    },
+
 ];
 
 export default function HomePage() {
@@ -42,10 +36,31 @@ export default function HomePage() {
                             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-brand-charcoal mb-6 leading-tight">
                                 the public database for government spending
                             </h1>
-                            <p className="text-lg md:text-xl text-brand-gray-600">
+
+                            <p className="text-lg md:text-xl text-brand-gray-600 mb-8">
                                 track how public money is spent
                             </p>
+
+                            {/* CTA Buttons */}
+                            <div className="flex flex-col sm:flex-row gap-4 justify-center md:justify-start">
+                                <Link
+                                    href="/council-spending"
+                                    className="px-6 py-3 rounded-lg bg-brand-charcoal text-white font-medium hover:opacity-90 transition"
+                                >
+                                    Explore Council Spending
+                                </Link>
+
+                                <Link
+                                    href="/public-spending"
+                                    className="px-6 py-3 rounded-lg border border-brand-charcoal text-brand-charcoal font-medium hover:bg-brand-charcoal hover:text-white transition"
+                                >
+                                    Explore Public Spending
+                                </Link>
+                            </div>
                         </div>
+
+
+
 
                         {/* Image */}
                         <div className="flex-1">
@@ -54,7 +69,7 @@ export default function HomePage() {
                     </div>
                 </section >
 
-               
+
 
                 <div className="w-full max-w-4xl mx-auto h-px bg-brand-charcoal/30 my-16" />
 
@@ -62,7 +77,7 @@ export default function HomePage() {
 
                 {/* Features Section */}
                 < section className="max-w-5xl mx-auto px-6 pb-20" >
-                    <div className="grid md:grid-cols-3 gap-8">
+                    <div className="grid md:grid-cols-2 gap-8">
                         {features.map((feature) => (
                             <Link
                                 key={feature.title}
