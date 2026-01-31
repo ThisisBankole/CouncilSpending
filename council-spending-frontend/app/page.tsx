@@ -34,7 +34,8 @@ export default function HomePage() {
             <div className="min-h-screen bg-background">
 
                 {/* Hero Section */}
-                <section className="min-h-[70vh] flex items-center justify-center px-6 ">
+                <section className="min-h-[70vh] flex items-start justify-center px-6 pt-24 md:pt-28">
+
                     <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center gap-12">
                         {/* Text */}
                         <div className="flex-1 text-center md:text-left">
