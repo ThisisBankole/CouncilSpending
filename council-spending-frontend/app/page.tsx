@@ -47,14 +47,14 @@ export default function HomePage() {
                                     href="/council-spending"
                                     className="px-6 py-3 rounded-lg bg-brand-charcoal text-white font-medium hover:opacity-90 transition"
                                 >
-                                    Explore Council Spending
+                                    Council Spending Database
                                 </Link>
 
                                 <Link
                                     href="/public-spending"
                                     className="px-6 py-3 rounded-lg border border-brand-charcoal text-brand-charcoal font-medium hover:bg-brand-charcoal hover:text-white transition"
                                 >
-                                    Explore Public Spending
+                                    Public Spending Database
                                 </Link>
                             </div>
                         </div>
