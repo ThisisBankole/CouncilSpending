@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { Search, ChevronDown, X } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import SearchableDropdown from '@/components/SearchableDropdown';
+import Footer from '@/components/Footer';
 
 interface Contract {
     id: number;
@@ -474,8 +475,13 @@ export default function PublicSpendingPage() {
                             </dl>
                         </div>
                     </div>
+
+
                 </div>
+
+               
             )}
+            <Footer />
         </>
     );
 }

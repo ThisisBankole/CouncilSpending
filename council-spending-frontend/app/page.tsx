@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Building2, FileText } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import AnimatedDots from '@/components/AnimatedDots';
+import Footer from '@/components/Footer';
 
 const features = [
     {
@@ -34,11 +35,11 @@ export default function HomePage() {
                         {/* Text */}
                         <div className="flex-1 text-center md:text-left">
                             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-brand-charcoal mb-6 leading-tight">
-                                the public database for government spending
+                                The Public Database For Government Spending
                             </h1>
 
                             <p className="text-lg md:text-xl text-brand-gray-600 mb-8">
-                                track how public money is spent
+                                Track how public money is spent
                             </p>
 
                             {/* CTA Buttons */}
@@ -100,20 +101,8 @@ export default function HomePage() {
                 </section >
 
                 {/* Footer */}
-                < footer className="border-t border-brand-gray-300 bg-[#C9BEB2]" >
-                    <div className="max-w-5xl mx-auto px-6 py-8">
-                        <div className="flex flex-col md:flex-row md:justify-between gap-6">
-                            <div>
-                                <span className="font-bold text-brand-charcoal">public listener</span>
-                            </div>
-                            {/* <div className="flex flex-wrap gap-6 text-sm text-brand-gray-600">
-                                <Link href="/coverage" className="hover:text-brand-charcoal">Coverage</Link>
-                                <Link href="/about" className="hover:text-brand-charcoal">About</Link>
-                                <a href="mailto:banks@zendoworks.com" className="hover:text-brand-charcoal">Contact</a>
-                            </div> */}
-                        </div>
-                    </div>
-                </footer >
+                <Footer />
+
             </div >
         </>
     );

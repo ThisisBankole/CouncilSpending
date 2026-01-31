@@ -6,6 +6,7 @@ import { getCouncilTransactions, getTransactionDetails, getCouncils, getFiscalYe
 import { Transaction } from '@/types';
 import Navigation from '@/components/Navigation';
 import SearchableDropdown from '@/components/SearchableDropdown';
+import Footer from '@/components/Footer';
 
 interface Council {
   id: number;
@@ -515,6 +516,8 @@ export default function TransactionsPage() {
           </div>
         </div>
       )}
+
+      <Footer />
     </>
   );
 }
