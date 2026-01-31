@@ -91,6 +91,8 @@ export default function TransactionsPage() {
           vendorSearch: searchTerm,
         });
 
+        
+
         setTransactions(data.transactions);
         setTotalPages(data.totalPages);
         setTotalCount(data.totalCount);

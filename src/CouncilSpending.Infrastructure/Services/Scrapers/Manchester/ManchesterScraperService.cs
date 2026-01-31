@@ -40,7 +40,7 @@ public class ManchesterScraperService : ICouncilScraperService
             var html = await DownloadPageAsync(BaseUrl, cancellationToken);
             var downloadUrl = FindDownloadLink(html, month, year);
 
-  
+
             if (string.IsNullOrEmpty(downloadUrl))
             {
                 _logger.LogInformation("Not found on main page, checking archive for {Month} {Year}", month, year);
@@ -100,9 +100,21 @@ public class ManchesterScraperService : ICouncilScraperService
         var doc = new HtmlDocument();
         doc.LoadHtml(html);
 
-        var searchText = $"{char.ToUpper(month[0])}{month.Substring(1)} {year}";
 
-        _logger.LogInformation("Searching for link containing: {SearchText}", searchText);
+        var monthName = char.ToUpper(month[0]) + month.Substring(1);
+
+
+        var shortYear = (year % 100).ToString("D2");
+
+
+        var nextShortYear = ((year + 1) % 100).ToString("D2");
+
+
+        var searchPattern1 = $"{monthName} {shortYear}/{nextShortYear}";
+        var searchPattern2 = $"{monthName} {year}";
+
+        _logger.LogInformation("Searching for link containing: '{Pattern1}' or '{Pattern2}'",
+            searchPattern1, searchPattern2);
 
         var links = doc.DocumentNode.SelectNodes("//a[@href]");
 
@@ -120,9 +132,9 @@ public class ManchesterScraperService : ICouncilScraperService
             if ((href.Contains(".xlsx", StringComparison.OrdinalIgnoreCase) ||
                  href.Contains(".xls", StringComparison.OrdinalIgnoreCase) ||
                  href.Contains(".csv", StringComparison.OrdinalIgnoreCase)) &&
-                text.Contains(searchText, StringComparison.OrdinalIgnoreCase))
+                (text.Contains(searchPattern1, StringComparison.OrdinalIgnoreCase) ||
+                 text.Contains(searchPattern2, StringComparison.OrdinalIgnoreCase)))
             {
-           
                 if (!href.StartsWith("http"))
                 {
                     href = new Uri(new Uri(BaseUrl), href).ToString();
@@ -146,7 +158,9 @@ public class ManchesterScraperService : ICouncilScraperService
         var tempDir = Path.Combine(Path.GetTempPath(), "council-spending");
         Directory.CreateDirectory(tempDir);
 
-        var filename = $"manchester-{month}-{year}.xlsx";
+     
+        var extension = url.EndsWith(".csv", StringComparison.OrdinalIgnoreCase) ? ".csv" : ".xlsx";
+        var filename = $"manchester-{month}-{year}{extension}";
         var localPath = Path.Combine(tempDir, filename);
 
         _logger.LogInformation("Downloading file from {Url} to {Path}", url, localPath);

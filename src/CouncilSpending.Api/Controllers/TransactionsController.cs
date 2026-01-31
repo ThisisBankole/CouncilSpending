@@ -233,8 +233,7 @@ public class TransactionsController : ControllerBase
             councilId = councilEntity.Id;
         }
 
-        // For now, keep using PostgreSQL for fiscal years
-        // TODO: Could implement faceting in Azure Search for this
+       
         var fiscalYears = await _transactionRepository.GetAvailableFiscalYearsAsync(councilId);
 
         return Ok(new
@@ -249,7 +248,7 @@ public class TransactionsController : ControllerBase
     }
 
     /// <summary>
-    /// Export transactions as CSV - NOW USES AZURE SEARCH
+    /// Export transactions as CSV 
     /// </summary>
     [HttpGet("export")]
     public async Task<IActionResult> ExportTransactions(

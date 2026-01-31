@@ -92,7 +92,9 @@ public class AzureSearchService : ISearchService
                 IncludeTotalCount = true
             };
 
-            // Build filter string
+            searchOptions.OrderBy.Add("ExtractedDate desc");
+
+            
             var filters = new List<string>();
             
             if (query.CouncilId.HasValue)

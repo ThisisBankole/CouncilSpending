@@ -23,11 +23,14 @@ public class ProcessScrapedFileCommandHandler
     private readonly IBlobStorageService _blobStorage;
     private readonly ILogger<ProcessScrapedFileCommandHandler> _logger;
 
+    private readonly ISearchService _searchService;
+
     public ProcessScrapedFileCommandHandler(
         IScrapedFileRepository scrapedFileRepository,
         ICouncilRepository councilRepository,
         ITransactionRepository transactionRepository,
         IFileParserService fileParser,
+         ISearchService searchService,
         //IDeduplicationService deduplicationService,
         IBlobStorageService blobStorage,
         ILogger<ProcessScrapedFileCommandHandler> logger)
@@ -38,6 +41,7 @@ public class ProcessScrapedFileCommandHandler
         _fileParser = fileParser;
         //_deduplicationService = deduplicationService;
         _blobStorage = blobStorage;
+        _searchService = searchService;
         _logger = logger;
     }
 
@@ -336,7 +340,35 @@ public class ProcessScrapedFileCommandHandler
             {
                 _logger.LogInformation("Inserting {Count} new transactions", transactionsToInsert.Count);
                 await _transactionRepository.AddRangeAsync(transactionsToInsert, cancellationToken);
+
+                // STEP 9: Index new transactions to Azure Search
+                try
+                {
+                    _logger.LogInformation("Indexing {Count} transactions to Azure Search", transactionsToInsert.Count);
+
+                    var searchDocuments = transactionsToInsert.Select(t => new TransactionSearchDocument
+                    {
+                        Id = t.Id.ToString(),
+                        CouncilId = t.CouncilId,
+                        CouncilName = council.DisplayName,
+                        ExtractedDate = new DateTimeOffset(DateTime.SpecifyKind(t.ExtractedDate, DateTimeKind.Utc)),
+                        ExtractedVendor = t.ExtractedVendor,
+                        ExtractedAmount = (double)(t.ExtractedAmount?.Amount ?? 0),
+                        ExtractedCategory = t.ExtractedCategory,
+                        ExtractedPurpose = t.ExtractedPurpose,
+                        FiscalYear = t.ExtractedDate.Month >= 4 ? t.ExtractedDate.Year : t.ExtractedDate.Year - 1
+                    }).ToList();
+
+                    await _searchService.IndexTransactionsBatchAsync(searchDocuments);
+                    _logger.LogInformation("Successfully indexed {Count} transactions to Azure Search", searchDocuments.Count);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Failed to index transactions to Azure Search - continuing anyway");
+                   
+                }
             }
+
 
             // STEP 10: Mark file as completed
             file.MarkAsCompleted(
@@ -404,7 +436,7 @@ public class ProcessScrapedFileCommandHandler
             }
             catch
             {
-              
+
             }
 
             return new ProcessScrapedFileResult
@@ -464,9 +496,9 @@ public class ProcessScrapedFileCommandHandler
         var trimmed = dateString.Trim();
 
         trimmed = System.Text.RegularExpressions.Regex.Replace(
-            trimmed, 
-            @"\bSep\b", 
-            "Sept", 
+            trimmed,
+            @"\bSep\b",
+            "Sept",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
 
