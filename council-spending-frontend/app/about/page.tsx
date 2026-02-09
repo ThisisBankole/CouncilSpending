@@ -23,7 +23,7 @@ export default function AboutPage() {
                     <div className="flex flex-col md:flex-row items-center gap-8">
                         <div className="flex-1">
                             <p className="text-lg text-brand-charcoal leading-relaxed">
-                                Public Listener is an open platform that makes UK local and central government spending more transparent. We take raw data from multiple spreadsheets across siloed systems and transform it for you.
+                                Public Listener is an open platform that makes UK local and central government spending more transparent. We take raw data from multiple spreadsheets and databases across siloed systems and transform it for you.
                             </p>
                         </div>
                         
