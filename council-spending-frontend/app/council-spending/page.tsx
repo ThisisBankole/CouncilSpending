@@ -7,6 +7,8 @@ import { Transaction } from '@/types';
 import Navigation from '@/components/Navigation';
 import SearchableDropdown from '@/components/SearchableDropdown';
 import Footer from '@/components/Footer';
+import Disclaimer from '@/components/Disclaimer';
+import DateRangePicker from '@/components/DateRangePicker';
 
 interface Council {
   id: number;
@@ -32,6 +34,8 @@ export default function TransactionsPage() {
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
 
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -78,18 +82,28 @@ export default function TransactionsPage() {
   }, [selectedCouncil]);
 
   // Fetch transactions when filters change
+
   useEffect(() => {
-    if (!selectedCouncil && !searchTerm) return;
+
+
+    if (!selectedCouncil && !searchTerm && !startDate && !endDate) {
+      return;
+    }
+
 
     const fetchData = async () => {
       setLoading(true);
       setError(null);
       try {
+        
+
         const data = await getCouncilTransactions(selectedCouncil, {
           page: currentPage,
           pageSize,
           fiscalYear: selectedFiscalYear,
           vendorSearch: searchTerm,
+          startDate: startDate || undefined,
+          endDate: endDate || undefined,
         });
 
         
@@ -97,7 +111,6 @@ export default function TransactionsPage() {
         setTransactions(data.transactions);
         setTotalPages(data.totalPages);
         setTotalCount(data.totalCount);
-
       } catch (err) {
         console.error('Error fetching transactions:', err);
         setError(err instanceof Error ? err.message : 'Failed to load transactions');
@@ -107,7 +120,24 @@ export default function TransactionsPage() {
     };
 
     fetchData();
-  }, [selectedCouncil, selectedFiscalYear, currentPage, searchTerm]);
+  }, [selectedCouncil, selectedFiscalYear, currentPage, searchTerm, startDate, endDate]);
+
+  const clearDateRange = () => {
+    setStartDate('');
+    setEndDate('');
+    setCurrentPage(1);
+  };
+
+
+  const handleStartDateChange = (date: string) => {
+    setStartDate(date);
+    setCurrentPage(1);
+  };
+
+  const handleEndDateChange = (date: string) => {
+    setEndDate(date);
+    setCurrentPage(1);
+  };
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -228,10 +258,18 @@ export default function TransactionsPage() {
               </select>
               <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-gray-500 pointer-events-none" />
             </div>
+            
+            {/* Date Range Picker */}
+            <DateRangePicker
+              startDate={startDate}
+              endDate={endDate}
+              onStartDateChange={handleStartDateChange}
+              onEndDateChange={handleEndDateChange}
+            />
           </div>
 
           {/* Active Filter Tags */}
-          {(selectedCouncil || selectedFiscalYear || searchTerm) && (
+          {(selectedCouncil || selectedFiscalYear || searchTerm || startDate || endDate) && (
             <div className="mb-6 flex flex-wrap gap-2">
               {selectedCouncil && (
                 <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-black/5 border border-black/10 rounded-md text-sm text-brand-black">
@@ -245,6 +283,23 @@ export default function TransactionsPage() {
                   </button>
                 </div>
               )}
+              {(startDate || endDate) && (
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-black/5 border border-black/10 rounded-md text-sm text-brand-black">
+                  <span>
+                    {startDate && new Date(startDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                    {startDate && endDate && ' - '}
+                    {endDate && new Date(endDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                  </span>
+                  <button
+                    onClick={clearDateRange}
+                    className="hover:text-brand-charcoal"
+                    aria-label="Clear date range"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+
               {selectedFiscalYear && (
                 <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-black/5 border border-black/10 rounded-md text-sm text-brand-black">
                   <span>FY {selectedFiscalYearLabel}</span>
@@ -273,7 +328,7 @@ export default function TransactionsPage() {
           )}
 
           {/* Results Count and Download */}
-          {(selectedCouncil || searchTerm) && transactions.length > 0 && (
+          {(selectedCouncil || searchTerm || startDate || endDate) && transactions.length > 0 && (
             <div className="mb-4 flex items-center justify-between">
               <p className="text-brand-gray-600 text-sm">
                 {totalCount.toLocaleString()} results
@@ -297,7 +352,7 @@ export default function TransactionsPage() {
           )}
 
           {/* Empty State */}
-          {!selectedCouncil && !searchTerm && (
+          {!selectedCouncil && !searchTerm && !startDate && !endDate && (
             <div className="bg-[#F5F1ED] rounded-lg shadow-sm p-12 text-center border border-brand-gray-300 mt-8">
               <p className="text-brand-gray-600 text-lg">
                 Not sure where to start? Try searching for{' '}
@@ -319,7 +374,7 @@ export default function TransactionsPage() {
           )}
 
           {/* Results Section */}
-          {(selectedCouncil || searchTerm) && (
+          {(selectedCouncil || searchTerm || startDate || endDate) && (
             <>
               {error && (
                 <div className="bg-red-50 border border-red-300 text-red-800 px-4 py-3 rounded-lg mb-6">
@@ -465,11 +520,15 @@ export default function TransactionsPage() {
                       </button>
                     </div>
                   )}
+
+
                 </>
+
               )}
             </>
           )}
         </div>
+        <Disclaimer />
       </div>
 
       {/* Transaction Details Modal */}

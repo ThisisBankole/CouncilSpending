@@ -94,6 +94,8 @@ public class AzureContractSearchService : IContractSearchService
                 IncludeTotalCount = true
             };
 
+            searchOptions.OrderBy.Add("AwardedDate desc");
+
             // Build filter string
             var filters = new List<string>();
 
@@ -105,6 +107,18 @@ public class AzureContractSearchService : IContractSearchService
             if (query.FiscalYear.HasValue)
             {
                 filters.Add($"FiscalYear eq {query.FiscalYear.Value}");
+            }
+
+            if (query.StartDate.HasValue)
+            {
+                var startDateOffset = new DateTimeOffset(query.StartDate.Value, TimeSpan.Zero);
+                filters.Add($"AwardedDate ge {startDateOffset:O}");
+            }
+
+            if (query.EndDate.HasValue)
+            {
+                var endDateOffset = new DateTimeOffset(query.EndDate.Value.Date.AddDays(1).AddTicks(-1), TimeSpan.Zero);
+                filters.Add($"AwardedDate le {endDateOffset:O}");
             }
 
             if (query.MinValue.HasValue)

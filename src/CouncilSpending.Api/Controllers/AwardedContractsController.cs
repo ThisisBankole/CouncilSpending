@@ -37,7 +37,17 @@ public class AwardedContractsController : ControllerBase
     {
         try
         {
-            // Calculate fiscal year from date range if provided
+
+            if (awardedFrom.HasValue && awardedFrom.Value.Kind != DateTimeKind.Utc)
+            {
+                awardedFrom = DateTime.SpecifyKind(awardedFrom.Value, DateTimeKind.Utc);
+            }
+
+            if (awardedTo.HasValue && awardedTo.Value.Kind != DateTimeKind.Utc)
+            {
+                awardedTo = DateTime.SpecifyKind(awardedTo.Value, DateTimeKind.Utc);
+            }
+
             int? fiscalYear = null;
             if (awardedFrom.HasValue && awardedTo.HasValue)
             {
@@ -52,6 +62,8 @@ public class AwardedContractsController : ControllerBase
                 SearchText = search,
                 Organisation = organisation,
                 FiscalYear = fiscalYear,
+                StartDate = awardedFrom,
+                EndDate = awardedTo,
                 MinValue = minValue,
                 MaxValue = maxValue,
                 Page = page,

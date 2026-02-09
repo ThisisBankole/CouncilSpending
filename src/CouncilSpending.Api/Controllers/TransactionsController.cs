@@ -34,6 +34,8 @@ public class TransactionsController : ControllerBase
         [FromQuery] string? council = null,
         [FromQuery] int? fiscalYear = null,
         [FromQuery] string? vendorSearch = null,
+        [FromQuery] DateTime? startDate = null,
+        [FromQuery] DateTime? endDate = null,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 50)
     {
@@ -54,12 +56,24 @@ public class TransactionsController : ControllerBase
             councilName = councilEntity.DisplayName;
         }
 
+        if (startDate.HasValue && startDate.Value.Kind != DateTimeKind.Utc)
+        {
+            startDate = DateTime.SpecifyKind(startDate.Value, DateTimeKind.Utc);
+        }
+
+        if (endDate.HasValue && endDate.Value.Kind != DateTimeKind.Utc)
+        {
+            endDate = DateTime.SpecifyKind(endDate.Value, DateTimeKind.Utc);
+        }
+
         // Query Azure Search instead of PostgreSQL
         var searchQuery = new SearchQueryDto
         {
             SearchText = vendorSearch,
             CouncilId = councilId,
             FiscalYear = fiscalYear,
+            StartDate = startDate,
+            EndDate = endDate,
             Page = page,
             PageSize = pageSize
         };
@@ -117,7 +131,7 @@ public class TransactionsController : ControllerBase
             SearchText = vendor,
             CouncilId = councilId,
             Page = 1,
-            PageSize = 1000 
+            PageSize = 1000
         };
 
         var searchResults = await _searchService.SearchTransactionsAsync(searchQuery);
@@ -233,7 +247,7 @@ public class TransactionsController : ControllerBase
             councilId = councilEntity.Id;
         }
 
-       
+
         var fiscalYears = await _transactionRepository.GetAvailableFiscalYearsAsync(councilId);
 
         return Ok(new

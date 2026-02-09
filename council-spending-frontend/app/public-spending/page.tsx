@@ -4,7 +4,9 @@ import { useState, useEffect } from 'react';
 import { Search, ChevronDown, X } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import SearchableDropdown from '@/components/SearchableDropdown';
+import DateRangePicker from '@/components/DateRangePicker';
 import Footer from '@/components/Footer';
+import Disclaimer from '@/components/Disclaimer';
 
 interface Contract {
     id: number;
@@ -37,6 +39,8 @@ export default function PublicSpendingPage() {
     const [selectedCouncil, setSelectedCouncil] = useState('');
     const [selectedOrg, setSelectedOrg] = useState('');
     const [fiscalYear, setFiscalYear] = useState('');
+    const [startDate, setStartDate] = useState('');
+    const [endDate, setEndDate] = useState('');
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [totalCount, setTotalCount] = useState(0);
@@ -73,12 +77,12 @@ export default function PublicSpendingPage() {
     }, []);
 
     useEffect(() => {
-        if (!selectedCouncil && !selectedOrg && !search && !fiscalYear) {
+        if (!selectedCouncil && !selectedOrg && !search && !fiscalYear && !startDate && !endDate) {
             setContracts([]);
             return;
         }
         fetchContracts();
-    }, [page, search, selectedCouncil, selectedOrg, fiscalYear]);
+    }, [page, search, selectedCouncil, selectedOrg, fiscalYear, startDate, endDate]);
 
     const fetchContracts = async () => {
         setLoading(true);
@@ -96,6 +100,9 @@ export default function PublicSpendingPage() {
             const year = parseInt(fiscalYear);
             params.append('awardedFrom', `${year}-04-01`);
             params.append('awardedTo', `${year + 1}-03-31`);
+        } else {
+            if (startDate) params.append('awardedFrom', startDate);
+            if (endDate) params.append('awardedTo', endDate);
         }
 
         try {
@@ -161,6 +168,10 @@ export default function PublicSpendingPage() {
             case 'council': setSelectedCouncil(''); break;
             case 'org': setSelectedOrg(''); break;
             case 'fiscalYear': setFiscalYear(''); break;
+            case 'dateRange': 
+                setStartDate(''); 
+                setEndDate(''); 
+                break;
         }
         setPage(1);
     };
@@ -206,12 +217,12 @@ export default function PublicSpendingPage() {
                             options={otherOrgs.map(org => ({
                                 value: org.name,
                                 label: org.name,
-                                count: org.contractCount 
+                                count: org.contractCount
                             }))}
                             value={selectedOrg}
                             onChange={(value) => {
                                 setSelectedOrg(value);
-                                setSelectedCouncil(''); 
+                                setSelectedCouncil('');
                                 setPage(1);
                             }}
                             placeholder="Organisations"
@@ -227,7 +238,7 @@ export default function PublicSpendingPage() {
                             value={selectedCouncil}
                             onChange={(value) => {
                                 setSelectedCouncil(value);
-                                setSelectedOrg(''); 
+                                setSelectedOrg('');
                                 setPage(1);
                             }}
                             placeholder="Councils"
@@ -241,7 +252,7 @@ export default function PublicSpendingPage() {
                                 onChange={(e) => { setFiscalYear(e.target.value); setPage(1); }}
                                 className="appearance-none pl-4 pr-10 py-2.5 bg-[#F5F1ED] border border-brand-gray-300 text-stone-900 rounded-md focus:ring-2 focus:ring-brand-black focus:border-transparent text-sm w-full md:min-w-[200px] shadow-sm"
                             >
-                                 <option value="">Fiscal Year</option>
+                                <option value="">Fiscal Year</option>
                                 {fiscalYears.map(year => (
                                     <option key={year} value={year}>
                                         {year}/{(parseInt(year) + 1).toString().slice(-2)}
@@ -250,10 +261,18 @@ export default function PublicSpendingPage() {
                             </select>
                             <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-gray-500 pointer-events-none" />
                         </div>
+
+                        {/* Date Range Picker */}
+                        <DateRangePicker
+                            startDate={startDate}
+                            endDate={endDate}
+                            onStartDateChange={setStartDate}
+                            onEndDateChange={setEndDate}
+                        />
                     </div>
 
                     {/* Active Filter Tags */}
-                    {(search || selectedCouncil || selectedOrg || fiscalYear !== '2024') && (
+                    {(search || selectedCouncil || selectedOrg || fiscalYear || (startDate && endDate)) && (
                         <div className="mb-6 flex flex-wrap gap-2">
                             {search && (
                                 <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-black/5 border border-black/10 rounded-md text-sm text-brand-black">
@@ -287,6 +306,14 @@ export default function PublicSpendingPage() {
                                     </button>
                                 </div>
                             )}
+                            {startDate && endDate && (
+                                <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-black/5 border border-black/10 rounded-md text-sm text-brand-black">
+                                    <span>{formatDate(startDate)} - {formatDate(endDate)}</span>
+                                    <button onClick={() => clearFilter('dateRange')} className="hover:text-brand-charcoal" title="Clear date range filter" aria-label="Clear date range filter">
+                                        <X className="w-4 h-4" />
+                                    </button>
+                                </div>
+                            )}
                         </div>
                     )}
 
@@ -300,7 +327,7 @@ export default function PublicSpendingPage() {
                     )}
 
                     {/* Empty State */}
-                    {!selectedCouncil && !selectedOrg && !search && !fiscalYear && (
+                    {!selectedCouncil && !selectedOrg && !search && !fiscalYear && !startDate && !endDate && (
                         <div className="bg-[#F5F1ED] rounded-lg shadow-sm p-12 text-center border border-brand-gray-300 mt-8">
                             <p className="text-brand-gray-600 text-lg">
                                 Select an organisation or council to view contracts, or search for specific contracts.
@@ -400,7 +427,9 @@ export default function PublicSpendingPage() {
                             </button>
                         </div>
                     )}
+
                 </div>
+                <Disclaimer />
             </div>
 
             {/* Contract Details Modal */}
@@ -475,12 +504,9 @@ export default function PublicSpendingPage() {
                             </dl>
                         </div>
                     </div>
-
-
                 </div>
-
-               
             )}
+
             <Footer />
         </>
     );

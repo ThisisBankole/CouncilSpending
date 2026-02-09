@@ -42,7 +42,7 @@ export async function getFiscalYears(councilSlug?: string): Promise<{
   if (councilSlug) params.append("council", councilSlug);
 
   const response = await fetch(
-    `${API_BASE}/transactions/fiscal-years?${params.toString()}`
+    `${API_BASE}/transactions/fiscal-years?${params.toString()}`,
   );
   if (!response.ok) throw new Error("Failed to fetch fiscal years");
   return response.json();
@@ -62,7 +62,7 @@ export async function getCouncilTransactions(
     fiscalYear?: number;
     sortBy?: string;
     sortOrder?: string;
-  }
+  },
 ): Promise<{
   transactions: Transaction[];
   totalCount: number;
@@ -72,10 +72,14 @@ export async function getCouncilTransactions(
   coverageEndDate?: string;
 }> {
   const params = new URLSearchParams({
-    council: slug,
     page: (filters.page || 1).toString(),
     pageSize: (filters.pageSize || 50).toString(),
   });
+
+
+  if (slug) {
+    params.append("council", slug);
+  }
 
   if (filters.fiscalYear)
     params.append("fiscalYear", filters.fiscalYear.toString());
@@ -111,7 +115,7 @@ export async function getCouncilTopVendors(slug: string): Promise<Vendor[]> {
 }
 
 export async function getCouncilMonthlySpending(
-  slug: string
+  slug: string,
 ): Promise<MonthlySpending[]> {
   const response = await fetch(`${API_BASE}/councils/${slug}/spending/monthly`);
   if (!response.ok) throw new Error("Failed to fetch monthly spending");

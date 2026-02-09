@@ -23,22 +23,22 @@ public class AzureSearchService : ISearchService
         IHostEnvironment environment)
     {
         _logger = logger;
-        
-        var searchEndpoint = configuration["AzureSearch:Endpoint"] 
+
+        var searchEndpoint = configuration["AzureSearch:Endpoint"]
             ?? throw new InvalidOperationException("AzureSearch:Endpoint not configured");
-        var searchApiKey = configuration["AzureSearch:ApiKey"] 
+        var searchApiKey = configuration["AzureSearch:ApiKey"]
             ?? throw new InvalidOperationException("AzureSearch:ApiKey not configured");
 
         var credential = new AzureKeyCredential(searchApiKey);
         _indexClient = new SearchIndexClient(new Uri(searchEndpoint), credential);
-        
+
         // Environment-specific index name
-        _indexName = environment.IsProduction() 
-            ? "council-transactions-prod" 
+        _indexName = environment.IsProduction()
+            ? "council-transactions-prod"
             : "council-transactions";
-        
+
         _logger.LogInformation("Using Azure Search index: {IndexName}", _indexName);
-        
+
         _searchClient = _indexClient.GetSearchClient(_indexName);
     }
 
@@ -94,9 +94,9 @@ public class AzureSearchService : ISearchService
 
             searchOptions.OrderBy.Add("ExtractedDate desc");
 
-            
+
             var filters = new List<string>();
-            
+
             if (query.CouncilId.HasValue)
             {
                 filters.Add($"CouncilId eq {query.CouncilId.Value}");
@@ -105,6 +105,18 @@ public class AzureSearchService : ISearchService
             if (query.FiscalYear.HasValue)
             {
                 filters.Add($"FiscalYear eq {query.FiscalYear.Value}");
+            }
+
+            if (query.StartDate.HasValue)
+            {
+                var startDateOffset = new DateTimeOffset(query.StartDate.Value, TimeSpan.Zero);
+                filters.Add($"ExtractedDate ge {startDateOffset:O}");
+            }
+
+            if (query.EndDate.HasValue)
+            {
+                var endDateOffset = new DateTimeOffset(query.EndDate.Value.Date.AddDays(1).AddTicks(-1), TimeSpan.Zero);
+                filters.Add($"ExtractedDate le {endDateOffset:O}");
             }
 
             if (filters.Any())

@@ -32,6 +32,8 @@ public class ContractSearchQueryDto
     public string? SearchText { get; set; }
     public string? Organisation { get; set; }
     public int? FiscalYear { get; set; }
+    public DateTime? StartDate { get; set; }
+    public DateTime? EndDate { get; set; }
     public decimal? MinValue { get; set; }
     public decimal? MaxValue { get; set; }
     public int Page { get; set; } = 1;

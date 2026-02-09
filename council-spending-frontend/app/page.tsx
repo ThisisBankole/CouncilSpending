@@ -6,15 +6,15 @@ import Footer from '@/components/Footer';
 
 const features = [
     {
-        title: 'Public Spending',
-        description: 'Clear insight into how public money is spent. Uderstand where your money goes',
+        title: 'Council Spending',
+        description: 'Explore local authority spending across England. Search transactions over £250 from 300+ councils.',
         icon: Building2,
         href: '',
         ready: true,
     },
     {
-        title: 'Open Data',
-        description: 'We source the information from public databases and reports by the government.',
+        title: 'Government Contracts',
+        description: 'Explore awarded contracts from central government, NHS trusts, and public sector organisations.',
         icon: FileText,
         href: '',
         ready: true,
