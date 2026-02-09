@@ -13,13 +13,13 @@ export default function Footer() {
                             <Logo className="h-18" />
                         </Link>
                     </div>
-                    {/* Uncomment when needed
+                   
           <div className="flex flex-wrap gap-6 text-sm text-brand-gray-600">
-            <Link href="/coverage" className="hover:text-brand-charcoal">Coverage</Link>
-            <Link href="/about" className="hover:text-brand-charcoal">About</Link>
-            <a href="mailto:banks@zendoworks.com" className="hover:text-brand-charcoal">Contact</a>
+            {/* <Link href="/coverage" className="hover:text-brand-charcoal">Coverage</Link> */}
+            <Link href="/about" className="hover:text-brand-charcoal">About Us</Link>
+            {/* <a href="mailto:banks@zendoworks.com" className="hover:text-brand-charcoal">Contact</a> */}
           </div>
-          */}
+         
                 </div>
             </div>
         </footer>
