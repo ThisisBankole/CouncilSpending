@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import posthog from 'posthog-js';
 import { Search, ChevronDown, X } from 'lucide-react';
 import { getCouncilTransactions, getTransactionDetails, getCouncils, getFiscalYears, getExportUrl } from '@/lib/api';
 import { Transaction } from '@/types';
@@ -46,6 +47,7 @@ export default function TransactionsPage() {
   const [loadingDetails, setLoadingDetails] = useState(false);
 
   const pageSize = 50;
+  const isFirstRender = useRef(true);
 
   // Fetch councils on mount
   useEffect(() => {
@@ -94,8 +96,20 @@ export default function TransactionsPage() {
     const fetchData = async () => {
       setLoading(true);
       setError(null);
+
+      if (!isFirstRender.current) {
+        posthog.capture('search_submitted', {
+          council: selectedCouncil || null,
+          fiscal_year: selectedFiscalYear || null,
+          vendor_search: searchTerm || null,
+          start_date: startDate || null,
+          end_date: endDate || null,
+        });
+      }
+      isFirstRender.current = false;
+
       try {
-        
+
 
         const data = await getCouncilTransactions(selectedCouncil, {
           page: currentPage,
@@ -160,6 +174,11 @@ export default function TransactionsPage() {
   };
 
   const handleRowClick = async (transactionId: number) => {
+    posthog.capture('result_clicked', {
+      transaction_id: transactionId,
+      council: selectedCouncil || null,
+      fiscal_year: selectedFiscalYear || null,
+    });
     setLoadingDetails(true);
     try {
       const details = await getTransactionDetails(transactionId);
@@ -245,7 +264,11 @@ export default function TransactionsPage() {
               <select
                 aria-label='fiscal year'
                 value={selectedFiscalYear || ''}
-                onChange={(e) => setSelectedFiscalYear(e.target.value ? parseInt(e.target.value) : undefined)}
+                onChange={(e) => {
+                  const val = e.target.value ? parseInt(e.target.value) : undefined;
+                  setSelectedFiscalYear(val);
+                  if (val) posthog.capture('fiscal_year_changed', { fiscal_year: val, council: selectedCouncil || null });
+                }}
                 disabled={!selectedCouncil || fiscalYears.length === 0}
                 className="appearance-none pl-4 pr-10 py-2.5 bg-[#F5F1ED] border border-brand-gray-300 text-stone-900 rounded-md focus:ring-2 focus:ring-brand-black focus:border-transparent text-sm w-full md:min-w-[200px] disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
               >
@@ -340,6 +363,12 @@ export default function TransactionsPage() {
                   search: searchTerm,
                 })}
                 download
+                onClick={() => posthog.capture('export_downloaded', {
+                  council: selectedCouncil || null,
+                  fiscal_year: selectedFiscalYear || null,
+                  vendor_search: searchTerm || null,
+                  total_results: totalCount,
+                })}
                 className="inline-flex items-center gap-1 md:gap-2 px-3 md:px-4 py-2 bg-brand-black hover:bg-brand-charcoal text-white rounded-md transition-colors text-xs md:text-sm font-medium shadow-sm whitespace-nowrap"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

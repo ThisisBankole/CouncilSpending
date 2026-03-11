@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import posthog from 'posthog-js';
 import { Search, ChevronDown, X } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import SearchableDropdown from '@/components/SearchableDropdown';
@@ -45,6 +46,8 @@ export default function PublicSpendingPage() {
     const [totalPages, setTotalPages] = useState(1);
     const [totalCount, setTotalCount] = useState(0);
 
+    const isFirstRender = useRef(true);
+
     const [selectedContract, setSelectedContract] = useState<{
         title: string;
         organisation: string;
@@ -52,6 +55,11 @@ export default function PublicSpendingPage() {
     } | null>(null);
 
     const handleRowClick = (contract: Contract) => {
+        posthog.capture('result_clicked', {
+            contract_id: contract.id,
+            organisation: contract.organisation || null,
+            supplier: contract.awardedSupplier || null,
+        });
         setSelectedContract({
             title: contract.title,
             organisation: contract.organisation,
@@ -86,6 +94,18 @@ export default function PublicSpendingPage() {
 
     const fetchContracts = async () => {
         setLoading(true);
+
+        if (!isFirstRender.current) {
+            posthog.capture('search_submitted', {
+                search_term: search || null,
+                council: selectedCouncil || null,
+                organisation: selectedOrg || null,
+                fiscal_year: fiscalYear || null,
+                start_date: startDate || null,
+                end_date: endDate || null,
+            });
+        }
+        isFirstRender.current = false;
         const params = new URLSearchParams({
             page: page.toString(),
             pageSize: '50'
