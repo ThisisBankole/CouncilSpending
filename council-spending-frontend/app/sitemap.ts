@@ -1,27 +1,33 @@
 import { MetadataRoute } from 'next';
-import { getCouncils } from '@/lib/api';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = 'https://publiclistener.uk'; 
+  const baseUrl = 'https://publiclistener.uk';
 
-  // Static pages
   const staticPages: MetadataRoute.Sitemap = [
     { url: baseUrl, lastModified: new Date(), changeFrequency: 'weekly', priority: 1 },
     { url: `${baseUrl}/council-spending`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.9 },
     { url: `${baseUrl}/public-spending`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.9 },
   ];
 
-  // Dynamic council pages
   try {
-    const councils = await getCouncils();
-    const councilPages: MetadataRoute.Sitemap = councils.map((c) => ({
+    const response = await fetch('https://api.councillistener.uk/api/councils', {
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) {
+      console.error('Sitemap fetch failed:', response.status);
+      return staticPages;
+    }
+    const councils = await response.json();
+    console.log('Sitemap councils fetched:', councils.length);
+    const councilPages: MetadataRoute.Sitemap = councils.map((c: { slug: string }) => ({
       url: `${baseUrl}/council-spending/${c.slug}`,
       lastModified: new Date(),
-      changeFrequency: 'weekly',
+      changeFrequency: 'weekly' as const,
       priority: 0.8,
     }));
     return [...staticPages, ...councilPages];
-  } catch {
+  } catch (error) {
+    console.error('Sitemap fetch error:', error);
     return staticPages;
   }
 }
