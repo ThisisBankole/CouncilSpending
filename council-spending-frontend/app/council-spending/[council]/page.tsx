@@ -10,29 +10,31 @@ import {
 } from '@/lib/api';
 
 type Props = {
-  params: { council: string };
+  params: Promise<{ council: string }>;
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { council: councilSlug } = await params;
   try {
-    const council = await getCouncilBySlug(params.council);
+    const council = await getCouncilBySlug(councilSlug);
     return {
       title: `${council.displayName} Council Spending | Public Spending Database`,
       description: `Explore ${council.displayName} council spending data. Search ${council.transactionCount.toLocaleString()} transactions showing payments to suppliers and vendors.`,
     };
   } catch {
-    return { title: 'Council Spending' };
+    return { title: 'Public Spending' };
   }
 }
 
 export default async function CouncilPage({ params }: Props) {
+  const { council: councilSlug } = await params;
   let council, topVendors, recentTransactions;
 
   try {
     [council, topVendors, recentTransactions] = await Promise.all([
-      getCouncilBySlug(params.council),
-      getCouncilTopVendors(params.council),
-      getCouncilTransactions(params.council, { pageSize: 10, sortBy: 'date', sortOrder: 'desc' }),
+      getCouncilBySlug(councilSlug),
+      getCouncilTopVendors(councilSlug),
+      getCouncilTransactions(councilSlug, { pageSize: 10, sortBy: 'date', sortOrder: 'desc' }),
     ]);
   } catch {
     notFound();
@@ -153,7 +155,7 @@ export default async function CouncilPage({ params }: Props) {
               Search all {council.transactionCount.toLocaleString()} transactions from {council.displayName}
             </p>
             <Link
-              href={`/council-spending?council=${params.council}`}
+              href={`/council-spending?council=${councilSlug}`}
               className="inline-block px-6 py-3 bg-brand-charcoal text-white rounded-lg font-medium hover:opacity-90 transition"
             >
               Search {council.displayName} Transactions

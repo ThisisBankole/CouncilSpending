@@ -47,7 +47,7 @@ public class CouncilsController : ControllerBase
             AccessPattern = council.AccessPattern.ToString(),
             council.Population,
             council.LastScraped,
-            TransactionCount = council.TransactionCount 
+            TransactionCount = council.TransactionCount
         }).ToList();
 
         return Ok(result);
@@ -119,6 +119,36 @@ public class CouncilsController : ControllerBase
                     s.IsPurposeField
                 })
         });
+    }
+
+    /// <summary>
+    /// Get top vendors for a council
+    /// </summary>
+    [HttpGet("{slug}/vendors/top")]
+    public async Task<IActionResult> GetTopVendors(string slug, [FromQuery] int limit = 10)
+    {
+        var council = await _context.Councils
+            .FirstOrDefaultAsync(c => c.Slug == slug.ToLowerInvariant());
+
+        if (council == null)
+        {
+            return NotFound(new { message = $"Council '{slug}' not found" });
+        }
+
+        var topVendors = await _context.Transactions
+            .Where(t => t.CouncilId == council.Id)
+            .GroupBy(t => t.ExtractedVendor)
+            .Select(g => new
+            {
+                Name = g.Key,
+                TotalAmount = g.Sum(t => t.ExtractedAmount.Amount),
+                PaymentCount = g.Count()
+            })
+            .OrderByDescending(v => v.TotalAmount)
+            .Take(limit)
+            .ToListAsync();
+
+        return Ok(topVendors);
     }
 
     /// <summary>
