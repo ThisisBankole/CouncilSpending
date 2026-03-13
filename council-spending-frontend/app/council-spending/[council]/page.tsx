@@ -28,17 +28,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function CouncilPage({ params }: Props) {
   const { council: councilSlug } = await params;
-  let council, topVendors, recentTransactions;
+  let council, topVendors: Awaited<ReturnType<typeof getCouncilTopVendors>> = [], recentTransactions;
+
+
+ try {
+  [council, recentTransactions] = await Promise.all([
+    getCouncilBySlug(councilSlug),
+    getCouncilTransactions(councilSlug, { pageSize: 10, sortBy: 'date', sortOrder: 'desc' }),
+  ]);
 
   try {
-    [council, topVendors, recentTransactions] = await Promise.all([
-      getCouncilBySlug(councilSlug),
-      getCouncilTopVendors(councilSlug),
-      getCouncilTransactions(councilSlug, { pageSize: 10, sortBy: 'date', sortOrder: 'desc' }),
-    ]);
+    topVendors = await getCouncilTopVendors(councilSlug);
   } catch {
-    notFound();
+    topVendors = [];
   }
+} catch {
+  notFound();
+}
 
   const formatCurrency = (n: number) =>
     new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', maximumFractionDigits: 0 }).format(n);
