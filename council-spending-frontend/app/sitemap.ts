@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = 'https://publiclistener.uk';
+  const apiBase = process.env.NEXT_PUBLIC_API_BASE_LOCAL ?? process.env.NEXT_PUBLIC_API_BASE_PROD;
 
   const staticPages: MetadataRoute.Sitemap = [
     { url: baseUrl, lastModified: new Date(), changeFrequency: 'weekly', priority: 1 },
@@ -12,7 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   try {
-    const response = await fetch('https://api.councillistener.uk/api/councils', {
+    const response = await fetch(`${apiBase}/councils`, {
       signal: AbortSignal.timeout(15000),
     });
     if (!response.ok) {
@@ -20,7 +21,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       return staticPages;
     }
     const councils = await response.json();
-    console.log('Sitemap councils fetched:', councils.length);
     const councilPages: MetadataRoute.Sitemap = councils.map((c: { slug: string }) => ({
       url: `${baseUrl}/council-spending/${c.slug}`,
       lastModified: new Date(),
