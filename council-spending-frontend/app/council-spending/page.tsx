@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, useEffect, useRef } from 'react';
 import posthog from 'posthog-js';
 import { Search, ChevronDown, X } from 'lucide-react';
@@ -48,6 +49,7 @@ export default function TransactionsPage() {
 
   const pageSize = 50;
   const isFirstRender = useRef(true);
+  const hasActiveFilters = Boolean(selectedCouncil || selectedFiscalYear || searchTerm || startDate || endDate);
 
   // Fetch councils on mount
   useEffect(() => {
@@ -292,7 +294,7 @@ export default function TransactionsPage() {
           </div>
 
           {/* Active Filter Tags */}
-          {(selectedCouncil || selectedFiscalYear || searchTerm || startDate || endDate) && (
+          {hasActiveFilters && (
             <div className="mb-6 flex flex-wrap gap-2">
               {selectedCouncil && (
                 <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-black/5 border border-black/10 rounded-md text-sm text-brand-black">
@@ -381,7 +383,36 @@ export default function TransactionsPage() {
           )}
 
           {/* Empty State */}
-          {!selectedCouncil && !searchTerm && !startDate && !endDate && (
+          {!hasActiveFilters && councils.length > 0 && (
+            <section className="mt-8 mb-8 bg-[#2F2E2B] border border-white/10 rounded-2xl p-6 md:p-8 shadow-sm">
+              <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between mb-6">
+                <h2 className="text-2xl font-semibold text-white">
+                  Browse all councils
+                </h2>
+                <p className="text-sm md:text-base text-stone-300">
+                  {councils.length} councils. Choose one to open its dedicated page.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {councils.map((council) => (
+                  <Link
+                    key={council.id}
+                    href={`/council-spending/${council.slug}`}
+                    className="rounded-xl border border-[#D9CCBE] bg-[#F5F1ED] px-5 py-4 text-lg font-medium text-brand-charcoal shadow-sm transition hover:bg-[#ECE4DC] hover:border-brand-charcoal/40"
+                  >
+                    <div>{council.displayName.replace(/\s+Council$/i, '')}</div>
+                  </Link>
+                ))}
+              </div>
+
+              <p className="mt-5 text-sm text-stone-300">
+                Each tile links to an individual council page.
+              </p>
+            </section>
+          )}
+
+          {!hasActiveFilters && (
             <div className="bg-[#F5F1ED] rounded-lg shadow-sm p-12 text-center border border-brand-gray-300 mt-8">
               <p className="text-brand-gray-600 text-lg">
                 Not sure where to start? Try searching for{' '}
