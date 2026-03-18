@@ -29,6 +29,7 @@ export default function TransactionsPage() {
   const [selectedCouncil, setSelectedCouncil] = useState<string>('');
   const [fiscalYears, setFiscalYears] = useState<FiscalYear[]>([]);
   const [selectedFiscalYear, setSelectedFiscalYear] = useState<number | undefined>(undefined);
+  const [showAllCouncils, setShowAllCouncils] = useState(false);
 
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -50,6 +51,7 @@ export default function TransactionsPage() {
   const pageSize = 50;
   const isFirstRender = useRef(true);
   const hasActiveFilters = Boolean(selectedCouncil || selectedFiscalYear || searchTerm || startDate || endDate);
+  const visibleCouncils = showAllCouncils ? councils : councils.slice(0, 8);
 
   // Fetch councils on mount
   useEffect(() => {
@@ -384,31 +386,30 @@ export default function TransactionsPage() {
 
           {/* Empty State */}
           {!hasActiveFilters && councils.length > 0 && (
-            <section className="mt-8 mb-8 bg-[#2F2E2B] border border-white/10 rounded-2xl p-6 md:p-8 shadow-sm">
-              <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between mb-6">
-                <h2 className="text-2xl font-semibold text-white">
-                  Browse all councils
-                </h2>
-                <p className="text-sm md:text-base text-stone-300">
-                  {councils.length} councils. Choose one to open its dedicated page.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                {councils.map((council) => (
+            <section className="mt-6 mb-8">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                {visibleCouncils.map((council) => (
                   <Link
                     key={council.id}
                     href={`/council-spending/${council.slug}`}
-                    className="rounded-xl border border-[#D9CCBE] bg-[#F5F1ED] px-5 py-4 text-lg font-medium text-brand-charcoal shadow-sm transition hover:bg-[#ECE4DC] hover:border-brand-charcoal/40"
+                    className="rounded-md border border-brand-gray-300 bg-[#F5F1ED] px-4 py-3 text-sm md:text-base font-medium text-brand-charcoal shadow-sm transition hover:bg-[#EFE7DE] hover:border-brand-charcoal/20"
                   >
                     <div>{council.displayName.replace(/\s+Council$/i, '')}</div>
                   </Link>
                 ))}
               </div>
 
-              <p className="mt-5 text-sm text-stone-300">
-                Each tile links to an individual council page.
-              </p>
+              {councils.length > 8 && (
+                <div className="mt-4 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setShowAllCouncils((current) => !current)}
+                    className="px-4 py-2 text-sm font-medium text-brand-charcoal border border-brand-gray-300 rounded-md bg-[#F5F1ED] hover:bg-[#EFE7DE] transition"
+                  >
+                    {showAllCouncils ? 'See less' : 'See more'}
+                  </button>
+                </div>
+              )}
             </section>
           )}
 
