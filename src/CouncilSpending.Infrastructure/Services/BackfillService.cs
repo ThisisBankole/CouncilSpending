@@ -20,6 +20,7 @@ namespace CouncilSpending.Infrastructure.Services;
 public class BackfillService
 {
     private const int MaxPeriodsPerCouncil = 20;
+    private const int MaxFailuresPerCouncil = 6;
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<BackfillService> _logger;
@@ -114,7 +115,12 @@ public class BackfillService
     private async Task<CouncilBackfillOutcome> BackfillCouncilAsync(Council council, int runId, int delaySeconds)
     {
         var outcome = new CouncilBackfillOutcome();
-        (string Month, int Year)? lastFailedTarget = null;
+        // After a failed period, skip past the gap instead of stopping the
+        // council: one missing month/quarter on a council site shouldn't block
+        // everything after it. The cursor overrides progression until the next
+        // success, then coverage leads again.
+        DateTime? gapCursor = null;
+        var failuresTotal = 0;
 
         for (var i = 0; i < MaxPeriodsPerCouncil; i++)
         {
@@ -130,22 +136,25 @@ public class BackfillService
             // for the nightly job but skips history. For backfill, walk it month by
             // month like a monthly council (each scrape splits one month out of the
             // cumulative file).
-            var target = council.TemporalPattern == TemporalPattern.RollingCumulative
-                ? NextMonthlyTarget(latestCoverage)
-                : progression.DetermineNextTarget(council, latestCoverage, DateTime.UtcNow);
+            ScrapingTarget target;
+            if (gapCursor.HasValue)
+            {
+                target = gapCursor.Value <= DateTime.UtcNow
+                    ? new ScrapingTarget(MonthName(gapCursor.Value.Month), gapCursor.Value.Year, true, "Skipping past failed period")
+                    : new ScrapingTarget(MonthName(gapCursor.Value.Month), gapCursor.Value.Year, false, "Caught up");
+            }
+            else if (council.TemporalPattern == TemporalPattern.RollingCumulative)
+            {
+                target = NextMonthlyTarget(latestCoverage);
+            }
+            else
+            {
+                target = progression.DetermineNextTarget(council, latestCoverage, DateTime.UtcNow);
+            }
 
             if (!target.ShouldScrape)
             {
                 outcome.CaughtUp = true;
-                break;
-            }
-
-            // A failed target repeats forever (coverage never advances) - stop the council
-            if (lastFailedTarget == (target.Month, target.Year))
-            {
-                _logger.LogWarning(
-                    "[backfill] {Council}: stopping at {Month} {Year} - no progress after failure",
-                    council.Slug, target.Month, target.Year);
                 break;
             }
 
@@ -155,6 +164,7 @@ public class BackfillService
             job.Start();
             await scrapeJobRepository.UpdateAsync(job);
 
+            var periodFailed = false;
             try
             {
                 var scrapeResult = await mediator.Send(new ScrapeCouncilCommand
@@ -171,6 +181,8 @@ public class BackfillService
 
                     job.Complete(scrapeResult.ScrapedFileId);
                     await scrapeJobRepository.UpdateAsync(job);
+
+                    gapCursor = null; // coverage advanced; progression leads again
 
                     if (processResult.Success)
                     {
@@ -192,7 +204,9 @@ public class BackfillService
                     await scrapeJobRepository.UpdateAsync(job);
                     outcome.Failed++;
                     outcome.Failures.Add($"{target.Month} {target.Year}: {scrapeResult.Message ?? "no file"}");
-                    lastFailedTarget = (target.Month, target.Year);
+                    failuresTotal++;
+                    periodFailed = true;
+                    gapCursor = SkipPastFailure(council, target);
                 }
             }
             catch (Exception ex)
@@ -201,9 +215,35 @@ public class BackfillService
                 await scrapeJobRepository.UpdateAsync(job);
                 outcome.Failed++;
                 outcome.Failures.Add($"{target.Month} {target.Year}: {ex.Message}");
-                lastFailedTarget = (target.Month, target.Year);
+                failuresTotal++;
+                periodFailed = true;
+                gapCursor = SkipPastFailure(council, target);
                 _logger.LogError(ex,
                     "[backfill] {Council}: {Month} {Year} threw", council.Slug, target.Month, target.Year);
+            }
+
+            if (periodFailed && gapCursor == null)
+            {
+                // Rolling-cumulative: retrying the same file is pointless
+                _logger.LogWarning(
+                    "[backfill] {Council}: stopping at {Month} {Year}",
+                    council.Slug, target.Month, target.Year);
+                break;
+            }
+
+            if (failuresTotal >= MaxFailuresPerCouncil)
+            {
+                _logger.LogWarning(
+                    "[backfill] {Council}: stopping after {Failures} failed periods",
+                    council.Slug, failuresTotal);
+                break;
+            }
+
+            if (periodFailed && gapCursor.HasValue)
+            {
+                _logger.LogWarning(
+                    "[backfill] {Council}: skipping past {Month} {Year} to {Next:MMMM yyyy}",
+                    council.Slug, target.Month, target.Year, gapCursor.Value);
             }
 
             await Task.Delay(TimeSpan.FromSeconds(delaySeconds));
@@ -211,6 +251,22 @@ public class BackfillService
 
         return outcome;
     }
+
+    /// <summary>Next period to try after a failed one (null ends the walk).</summary>
+    private static DateTime? SkipPastFailure(Council council, ScrapingTarget failed)
+    {
+        // A rolling-cumulative council re-downloads the same file each period;
+        // if a month is absent from it, later months won't be there either.
+        if (council.TemporalPattern == TemporalPattern.RollingCumulative) return null;
+
+        var step = council.TemporalPattern == TemporalPattern.Quarterly ? 3 : 1;
+        return new DateTime(failed.Year, MonthNumber(failed.Month), 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(step);
+    }
+
+    private static int MonthNumber(string month) =>
+        Array.IndexOf(
+            new[] { "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december" },
+            month.ToLowerInvariant()) + 1;
 
     private static ScrapingTarget NextMonthlyTarget(DateTime? latestCoverage)
     {

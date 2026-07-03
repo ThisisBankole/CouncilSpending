@@ -82,13 +82,17 @@ public class WestminsterScraperService : ICouncilScraperService
         var doc = new HtmlDocument();
         doc.LoadHtml(html);
 
-        var shortYear = (year % 100).ToString("D2");
-        var nextYear = ((year + 1) % 100).ToString("D2");
+        // Q4 (Jan-Mar) belongs to the fiscal year that started the previous
+        // calendar year: January 2026 is Q4 of 2025/26
+        var fyBase = quarter == "Q4" ? year - 1 : year;
+        var shortYear = (fyBase % 100).ToString("D2");
+        var nextYear = ((fyBase + 1) % 100).ToString("D2");
         var fyString = $"{shortYear}-{nextYear}";
         var fyStringAlt = $"{shortYear}{nextYear}";
         var fyStringAlt2 = $"{shortYear}:{nextYear}";
+        var fyStringSlash = $"{fyBase}/{nextYear}"; // "2025/26" - the current site format
 
-        _logger.LogInformation("Searching for: {Quarter} {FY} or {FYAlt}", quarter, fyString, fyStringAlt);
+        _logger.LogInformation("Searching for: {Quarter} {FY} or {FYSlash}", quarter, fyString, fyStringSlash);
 
         var links = doc.DocumentNode.SelectNodes("//a[@href]");
         if (links == null) return null;
@@ -98,9 +102,15 @@ public class WestminsterScraperService : ICouncilScraperService
             var href = link.GetAttributeValue("href", "");
             var text = link.InnerText.Trim();
 
-            // Match "Q1 25 26" or "Q1 2025:26" or "Q1 25-26"
+            // The page also links "Contracts over £5000" and procurement-card
+            // files per quarter; only the expenditure dataset belongs here
+            if (!text.Contains("Expenditure", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            // Match "Q1 2025/26", "Q1 25 26", "Q1 2025:26" or "Q1 25-26"
             if ((text.Contains(quarter, StringComparison.OrdinalIgnoreCase) &&
-                (text.Contains(fyString, StringComparison.OrdinalIgnoreCase) ||
+                (text.Contains(fyStringSlash, StringComparison.OrdinalIgnoreCase) ||
+                 text.Contains(fyString, StringComparison.OrdinalIgnoreCase) ||
                  text.Contains(fyStringAlt, StringComparison.OrdinalIgnoreCase) ||
                  text.Contains(fyStringAlt2, StringComparison.OrdinalIgnoreCase) ||
                  text.Contains($"{shortYear} {nextYear}", StringComparison.OrdinalIgnoreCase))))

@@ -44,22 +44,34 @@ public class WiganScraperService : ICouncilScraperService
 
             var requestedDate = ParseMonthYear(month, year);
 
-          
-            var currentDate = DateTime.Now;
+            // The cumulative file grows through the requested month's fiscal
+            // year, so start from that FY's newest possible month (capped at
+            // today) and walk back - not from today's FY, which finds nothing
+            // when backfilling a previous year.
+            var requestedFyYear = requestedDate.Month >= 4 ? requestedDate.Year : requestedDate.Year - 1;
+            var fyEnd = new DateTime(requestedFyYear + 1, 3, 1);
+            var startDate = fyEnd < DateTime.Now ? fyEnd : DateTime.Now;
+
             string? fullCsvPath = null;
             HttpRequestException? lastException = null;
 
             for (int monthsBack = 0; monthsBack <= 2; monthsBack++)
             {
-                var tryDate = currentDate.AddMonths(-monthsBack);
+                var tryDate = startDate.AddMonths(-monthsBack);
                 var (fyYear, tryMonthNum) = GetFinancialYearMonth(tryDate);
-                
+
                 var fyString = $"{fyYear}-{(fyYear + 1).ToString().Substring(2)}";
                 var tryMonthName = GetAbbreviatedMonth(tryDate.Month);
+                var tryFullMonthName = System.Globalization.CultureInfo.InvariantCulture
+                    .DateTimeFormat.GetMonthName(tryDate.Month);
                 var tryYear = tryDate.Year;
-     
+
                 var urlsToTry = new List<string>
                 {
+                    // Current site format: full month name, e.g. Open-Data-M12-March-2026-Creditor-Payments-CSV.csv
+                    string.Format(BaseUrlTemplate, fyString, tryMonthNum, tryFullMonthName, tryYear),
+                    // The site mixes unpadded and padded fiscal month numbers (M2-May, M08-Nov)
+                    $"https://www.wigan.gov.uk/Docs/PDF/Council/Data-Protection-FOI/Open-Data/Open-Data-{fyString}/Open-Data-M{tryMonthNum}-{tryFullMonthName}-{tryYear}-Creditor-Payments-CSV.csv",
                     string.Format(BaseUrlTemplate, fyString, tryMonthNum, tryMonthName, tryYear),
                     string.Format(Alternate1UrlTemplate, fyString, tryMonthNum, tryMonthName, tryYear),
                     string.Format(Alternate2UrlTemplate, fyYear.ToString(), tryMonthName, tryYear),
@@ -68,8 +80,8 @@ public class WiganScraperService : ICouncilScraperService
                 };
 
                 _logger.LogInformation(
-                    "Wigan: Trying M{MonthNum:D2}-{MonthName}-{Year} (attempt {Attempt} of 3)", 
-                    tryMonthNum, tryMonthName, tryYear, monthsBack + 1);
+                    "Wigan: Trying M{MonthNum:D2}-{MonthName}-{Year} (attempt {Attempt} of 3)",
+                    tryMonthNum, tryFullMonthName, tryYear, monthsBack + 1);
 
                 // Try each URL pattern for this month
                 foreach (var url in urlsToTry)
