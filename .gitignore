@@ -24,10 +24,6 @@ bld/
 
 # User-specific files
 *.rsuser
-*.suo
-*.user
-*.userosscache
-*.sln.docstates
 
 # Build Results
 *_i.c
@@ -98,3 +94,6 @@ prod_schema.sql
 q-local.sql
 
 deploy.sh
+.neon-connection
+.homelab-db-connection
+.wrangler/

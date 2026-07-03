@@ -44,11 +44,14 @@ public class LewishamScraperService : ICouncilScraperService
             var filePath = Path.Combine(Path.GetTempPath(), "council-spending", $"lewisham-{month}-{year}.csv");
             Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
 
-            // Remove title row (first line before headers)
+            // Remove title row (first line before headers) at the byte level:
+            // the file is Windows-1252, so a UTF-8 decode/re-encode round-trip
+            // destroys the £ in the amount header
             _logger.LogInformation("Removing title row from Lewisham CSV");
-            var lines = System.Text.Encoding.UTF8.GetString(fileBytes).Split('\n');
-            var cleanedContent = string.Join('\n', lines.Skip(1));
-            var cleanedBytes = System.Text.Encoding.UTF8.GetBytes(cleanedContent);
+            var firstNewline = Array.IndexOf(fileBytes, (byte)'\n');
+            var cleanedBytes = firstNewline >= 0
+                ? fileBytes[(firstNewline + 1)..]
+                : fileBytes;
 
             await File.WriteAllBytesAsync(filePath, cleanedBytes, cancellationToken);
 

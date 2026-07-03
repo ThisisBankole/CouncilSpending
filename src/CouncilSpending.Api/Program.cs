@@ -81,19 +81,22 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
-using (var scope = app.Services.CreateScope())
-{
-    var searchService = scope.ServiceProvider.GetRequiredService<ISearchService>();
-    if (searchService is AzureSearchService azureSearchService)
-    {
-        await azureSearchService.EnsureIndexExistsAsync();
-    }
-}
+// Search is served directly from Postgres; no external index to initialize.
 
-using (var scope = app.Services.CreateScope())
+// Local/dev escape hatch: start a backfill without needing an authorized
+// admin session (endpoints require Clerk auth). Set Backfill:RunOnStartup=true.
+if (app.Configuration.GetValue<bool>("Backfill:RunOnStartup"))
 {
-    var contractSearchService = scope.ServiceProvider.GetRequiredService<IContractSearchService>();
-    await contractSearchService.EnsureIndexExistsAsync();
+    var backfill = app.Services.GetRequiredService<CouncilSpending.Infrastructure.Services.BackfillService>();
+    var councilsCsv = app.Configuration["Backfill:Councils"];
+    var councilFilter = string.IsNullOrWhiteSpace(councilsCsv)
+        ? null
+        : councilsCsv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+    var delay = app.Configuration.GetValue("Backfill:DelaySeconds", 4);
+    if (backfill.TryStart(councilFilter, delay, out _))
+    {
+        app.Logger.LogInformation("Backfill started on startup (councils: {Councils})", councilsCsv ?? "all");
+    }
 }
 
 

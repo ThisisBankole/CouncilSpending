@@ -43,7 +43,7 @@ public static class DependencyInjection
 
         // Infrastructure Services
         services.AddScoped<IFileParserService, FileParserService>();
-        services.AddScoped<IBlobStorageService, BlobStorageService>();
+        services.AddScoped<IBlobStorageService, R2StorageService>();
         services.AddScoped<IScrapeJobRepository, ScrapeJobRepository>();
         services.AddScoped<ScrapingProgressionService>();
         services.AddScoped<IBackgroundJobRunRepository, BackgroundJobRunRepository>();
@@ -98,8 +98,10 @@ public static class DependencyInjection
         services.AddScoped<ICouncilSeederService, CouncilSeederService>();
 
         services.AddHostedService<ScraperBackgroundService>();
-        services.AddSingleton<ISearchService, AzureSearchService>();
-        services.AddSingleton<IContractSearchService, AzureContractSearchService>();
+        services.AddSingleton<BackfillService>();
+        // Scoped (not singleton like the former Azure services): they depend on the DbContext
+        services.AddScoped<ISearchService, PostgresSearchService>();
+        services.AddScoped<IContractSearchService, PostgresContractSearchService>();
         services.AddHttpClient<IContractFinderService, ContractFinderService>();
         services.AddScoped<ContractFinderImporterService>();
         services.AddHostedService<ContractFinderBackgroundService>();

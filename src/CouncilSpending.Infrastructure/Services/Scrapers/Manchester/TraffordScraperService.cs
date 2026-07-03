@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Globalization;
 using CsvHelper;
 using CsvHelper.Configuration;
+using HtmlAgilityPack;
 using Microsoft.Extensions.Logging;
 using CouncilSpending.Application.Interfaces;
 
@@ -12,7 +13,10 @@ public class TraffordScraperService : ICouncilScraperService
     private readonly ILogger<TraffordScraperService> _logger;
     private readonly HttpClient _httpClient;
     private readonly IFileParserService _fileParser;
-    private const string BaseUrl = "https://legacy.trafford.gov.uk/about-your-council/open-data/docs/trafford-supplier-spend-{0}.zip";
+    // Trafford restructured (2026): per-FY cumulative ZIPs are linked from this
+    // page with upload-date path prefixes, so the URL must be discovered by
+    // scraping the page rather than constructed.
+    private const string PageUrl = "https://www.trafford.gov.uk/council-data-and-democracy/transparency-and-accountability/supplier-spend";
 
     public TraffordScraperService(
         ILogger<TraffordScraperService> logger,
@@ -41,8 +45,8 @@ public class TraffordScraperService : ICouncilScraperService
             var date = ParseMonthYear(month, year);
             var fyString = GetFinancialYearString(date);
 
-            // Download ZIP file
-            var url = string.Format(BaseUrl, fyString);
+            // Find the FY zip link on the supplier-spend page
+            var url = await FindZipUrlAsync(fyString, cancellationToken);
             _logger.LogInformation("Trafford URL: {Url}", url);
 
             var zipPath = await DownloadZipAsync(url, month, year, cancellationToken);
@@ -163,6 +167,46 @@ public class TraffordScraperService : ICouncilScraperService
         return $"{fyYear}-{(fyYear + 1).ToString().Substring(2)}";
     }
 
+    /// <summary>
+    /// Scrapes the supplier-spend page for the ZIP link matching the financial
+    /// year. Link filenames are inconsistent about dashes (2025-26 vs 202425),
+    /// so matching is done on the digits alone.
+    /// </summary>
+    private async Task<string> FindZipUrlAsync(string fyString, CancellationToken cancellationToken)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, PageUrl);
+        request.Headers.Add("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
+        request.Headers.Add("Accept", "text/html,application/xhtml+xml");
+
+        var response = await _httpClient.SendAsync(request, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        var html = await response.Content.ReadAsStringAsync(cancellationToken);
+
+        var doc = new HtmlDocument();
+        doc.LoadHtml(html);
+
+        // e.g. "2025-26" -> "202526"
+        var fyDigits = fyString.Replace("-", "");
+
+        var links = doc.DocumentNode.SelectNodes("//a[@href]") ?? throw new InvalidOperationException("No links found on Trafford supplier spend page");
+        foreach (var link in links)
+        {
+            var href = link.GetAttributeValue("href", "");
+            var fileName = href.Split('/').Last().ToLowerInvariant();
+            var fileDigitsOnly = new string(fileName.Where(char.IsLetterOrDigit).ToArray());
+
+            if (fileName.EndsWith(".zip")
+                && fileName.Contains("supplier-spend")
+                && fileDigitsOnly.Contains(fyDigits))
+            {
+                var url = href.StartsWith("http") ? href : $"https://www.trafford.gov.uk{href}";
+                return url;
+            }
+        }
+
+        throw new InvalidOperationException($"Could not find Trafford supplier spend ZIP for {fyString}");
+    }
+
     private DateTime ParseMonthYear(string month, int year)
     {
         var monthNumber = month.ToLower() switch
@@ -202,7 +246,7 @@ public class TraffordScraperService : ICouncilScraperService
         request.Headers.Add("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
         request.Headers.Add("Accept", "application/zip,application/octet-stream,*/*");
         request.Headers.Add("Accept-Language", "en-GB,en;q=0.9");
-        request.Headers.Add("Referer", "https://legacy.trafford.gov.uk/");
+        request.Headers.Add("Referer", PageUrl);
         request.Headers.Add("DNT", "1");
         request.Headers.Add("Connection", "keep-alive");
         request.Headers.Add("Sec-Fetch-Dest", "document");

@@ -76,9 +76,22 @@ public class ScrapeCouncilCommandHandler
                     if (response.IsSuccessStatusCode)
                     {
                         _logger.LogInformation("Homelab scraper completed successfully");
+
+                        // The homelab service stores the file and the scraped_files row
+                        // itself; find that row so the ETL pipeline can process it.
+                        var monthNumber = GetMonthNumber(request.Month);
+                        var councilFiles = await _scrapedFileRepository.GetByCouncilAsync(
+                            council.Id, cancellationToken);
+                        var delegatedFile = councilFiles
+                            .Where(f => f.TemporalCoverage.Start.Year == request.Year
+                                && f.TemporalCoverage.Start.Month == monthNumber)
+                            .OrderByDescending(f => f.Id)
+                            .FirstOrDefault();
+
                         return new ScrapeCouncilResult
                         {
                             Success = true,
+                            ScrapedFileId = delegatedFile?.Id ?? 0,
                             Message = "Delegated to homelab scraper successfully"
                         };
                     }

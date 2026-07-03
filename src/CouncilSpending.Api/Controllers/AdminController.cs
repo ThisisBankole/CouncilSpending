@@ -5,6 +5,7 @@ using CouncilSpending.Application.Commands.Admin.TriggerCouncilScrape;
 using CouncilSpending.Application.Queries.Admin.GetScrapeJobs;
 using CouncilSpending.Application.Interfaces;
 using CouncilSpending.Domain.Repositories;
+using CouncilSpending.Infrastructure.Services;
 
 namespace CouncilSpending.Api.Controllers;
 
@@ -18,19 +19,105 @@ public class AdminController : ControllerBase
     private readonly ITransactionRepository _transactionRepository;
     private readonly ICouncilRepository _councilRepository;
     private readonly ISearchService _searchService;
+    private readonly BackfillService _backfillService;
+    private readonly IBackgroundJobRunRepository _backgroundJobRunRepository;
 
     public AdminController(
-        IMediator mediator, 
+        IMediator mediator,
         ILogger<AdminController> logger,
         ITransactionRepository transactionRepository,
         ICouncilRepository councilRepository,
-        ISearchService searchService)
+        ISearchService searchService,
+        BackfillService backfillService,
+        IBackgroundJobRunRepository backgroundJobRunRepository)
     {
         _mediator = mediator;
         _logger = logger;
         _transactionRepository = transactionRepository;
         _councilRepository = councilRepository;
         _searchService = searchService;
+        _backfillService = backfillService;
+        _backgroundJobRunRepository = backgroundJobRunRepository;
+    }
+
+    /// <summary>
+    /// Start a historical backfill: walks each council's scraping progression
+    /// (from April 2025) until caught up. One run at a time.
+    /// </summary>
+    [HttpPost("backfill/start")]
+    public IActionResult StartBackfill([FromBody] BackfillRequest? request)
+    {
+        if (!_backfillService.TryStart(request?.Councils, request?.DelaySeconds ?? 4, out var reason))
+        {
+            return Conflict(new { message = reason });
+        }
+
+        return Ok(new
+        {
+            success = true,
+            message = "Backfill started",
+            statusUrl = "/api/Admin/backfill/status"
+        });
+    }
+
+    [HttpGet("backfill/status")]
+    public IActionResult BackfillStatus()
+    {
+        var status = _backfillService.Status;
+        if (status == null) return Ok(new { running = false, message = "No backfill has run since startup" });
+        return Ok(new
+        {
+            running = status.CompletedAt == null,
+            status.RunId,
+            status.StartedAt,
+            status.CompletedAt,
+            status.TotalCouncils,
+            status.CouncilsDone,
+            status.CouncilsWithFailures,
+            status.CurrentCouncil,
+            results = status.CouncilResults
+        });
+    }
+
+    /// <summary>Coverage grid for a backfill run: per council, which periods landed.</summary>
+    [HttpGet("backfill/coverage")]
+    public async Task<IActionResult> BackfillCoverage([FromQuery] int runId)
+    {
+        var run = await _backgroundJobRunRepository.GetByIdWithJobsAsync(runId);
+        if (run == null) return NotFound(new { message = $"Run {runId} not found" });
+
+        var councils = await _councilRepository.GetAllAsync();
+        var councilNames = councils.ToDictionary(c => c.Id, c => c.Slug);
+
+        var coverage = run.ScrapeJobs
+            .GroupBy(j => j.CouncilId)
+            .ToDictionary(
+                g => councilNames.GetValueOrDefault(g.Key, g.Key.ToString()),
+                g => g.OrderBy(j => j.Year).ThenBy(j => j.Month).Select(j => new
+                {
+                    j.Month,
+                    j.Year,
+                    j.Status,
+                    j.ErrorMessage
+                }));
+
+        return Ok(new
+        {
+            runId,
+            run.Status,
+            run.StartedAt,
+            run.CompletedAt,
+            totalJobs = run.ScrapeJobs.Count,
+            completed = run.ScrapeJobs.Count(j => j.Status == "completed"),
+            failed = run.ScrapeJobs.Count(j => j.Status == "failed"),
+            coverage
+        });
+    }
+
+    public class BackfillRequest
+    {
+        public List<string>? Councils { get; set; }
+        public int? DelaySeconds { get; set; }
     }
 
     [HttpPost("scrape/trigger")]

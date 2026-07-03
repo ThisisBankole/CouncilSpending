@@ -42,9 +42,10 @@ public class FileParserService : IFileParserService
         await csv.ReadAsync();
         csv.ReadHeader();
         
-        // Filter out empty headers
+        // Filter out empty headers; normalize whitespace (trim + collapse runs)
+        // so headers like " Amount £  (Ex VAT) " match council_schemas mappings
         var headers = csv.HeaderRecord
-            .Select((header, index) => new { header, index })
+            .Select((header, index) => new { header = NormalizeHeader(header), index })
             .Where(x => !string.IsNullOrWhiteSpace(x.header))
             .ToList();
 
@@ -97,7 +98,7 @@ public class FileParserService : IFileParserService
             var headers = new List<string>();
             for (int col = 1; col <= colCount; col++)
             {
-                var headerValue = worksheet.Cells[1, col].Text?.Trim() ?? string.Empty;
+                var headerValue = NormalizeHeader(worksheet.Cells[1, col].Text ?? string.Empty);
                 headers.Add(headerValue);
             }
 
@@ -190,4 +191,7 @@ public class FileParserService : IFileParserService
             _ => throw new NotSupportedException($"File format not supported: {extension}")
         };
     }
+
+    private static string NormalizeHeader(string header) =>
+        System.Text.RegularExpressions.Regex.Replace(header ?? string.Empty, @"\s+", " ").Trim();
 }
