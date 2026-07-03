@@ -1,0 +1,34 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "council-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-07-01",
+  "account_id": "879c551bba49d343e138e289428ab384",
+  "routes": [{ "pattern": "council-api.arrakis.house", "custom_domain": true }],
+  "containers": [
+    {
+      "class_name": "CouncilApi",
+      // Dockerfile at the repo root; its directory is the build context
+      "image": "../Dockerfile",
+      "instance_type": "standard-1",
+      "max_instances": 1,
+       "ssh": {
+        "enabled": true
+      }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "COUNCIL_API", "class_name": "CouncilApi" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CouncilApi"] }],
+  "vars": {
+    "PG_TUNNEL_HOSTNAME": "pg-council.arrakis.house"
+  },
+  // Wake the container before the 02:00 UTC scraper/importer window
+  "triggers": {
+    "crons": ["55 1 * * *"]
+  },
+  "observability": {
+    "enabled": true
+  }
+}

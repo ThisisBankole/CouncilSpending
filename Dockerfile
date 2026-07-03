@@ -22,8 +22,12 @@ FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS runtime
 WORKDIR /app
 COPY --from=build /app/publish .
 
+# cloudflared sidecar: tunnels 127.0.0.1:5432 to the homelab Postgres when
+# PG_TUNNEL_HOSTNAME is set (Cloudflare Containers deployment)
+ADD https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 /usr/local/bin/cloudflared
+COPY entrypoint.sh /app/entrypoint.sh
+RUN chmod +x /usr/local/bin/cloudflared /app/entrypoint.sh
 
-EXPOSE 8080
+EXPOSE 80
 
-
-ENTRYPOINT ["dotnet", "CouncilSpending.Api.dll"]
+ENTRYPOINT ["/app/entrypoint.sh"]
