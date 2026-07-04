@@ -97,3 +97,4 @@ deploy.sh
 .neon-connection
 .homelab-db-connection
 .wrangler/
+.cf-access-token

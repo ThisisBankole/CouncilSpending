@@ -53,6 +53,16 @@ export default function Navigation() {
             >
               Coverage
             </Link> */}
+
+              <Link
+                href="/docs"
+                className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${pathname.startsWith('/docs')
+                  ? 'text-stone-950 font-semibold bg-stone-200'
+                  : 'text-stone-600 hover:text-stone-950 hover:bg-stone-200'
+                  }`}
+              >
+                API Docs
+              </Link>
             </div>
 
             {/* Mobile Hamburger Button */}
@@ -102,6 +112,17 @@ export default function Navigation() {
               >
                 Coverage
               </Link> */}
+
+                <Link
+                  href="/docs"
+                  onClick={() => setIsOpen(false)}
+                  className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${pathname.startsWith('/docs')
+                    ? 'text-stone-950 font-semibold bg-stone-200'
+                    : 'text-stone-600 hover:text-stone-950 hover:bg-stone-200'
+                    }`}
+                >
+                  API Docs
+                </Link>
               </div>
             </div>
           )}
