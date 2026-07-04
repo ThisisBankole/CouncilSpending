@@ -61,7 +61,7 @@ export default function Navigation() {
                   : 'text-stone-600 hover:text-stone-950 hover:bg-stone-200'
                   }`}
               >
-                API Docs
+                Docs
               </Link>
             </div>
 
@@ -121,7 +121,7 @@ export default function Navigation() {
                     : 'text-stone-600 hover:text-stone-950 hover:bg-stone-200'
                     }`}
                 >
-                  API Docs
+                  Docs
                 </Link>
               </div>
             </div>

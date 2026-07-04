@@ -17,7 +17,7 @@ export default function DocsPage() {
     .map((f) => fs.readFileSync(path.join(dir, f), 'utf-8'));
 
   return (
-    <div className="min-h-screen bg-stone-50">
+    <div className="min-h-screen bg-[#F5F1ED]">
       <Navigation />
       <DocsRenderer docs={docs} />
     </div>
