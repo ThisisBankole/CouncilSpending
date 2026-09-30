@@ -158,6 +158,7 @@ public class ProcessScrapedFileCommandHandler
 
             // STEP 8: Process each row
             int processedCount = 0;
+            int duplicateCount = 0;
             int skippedCount = 0;
             var transactionsToInsert = new List<Transaction>();
 
@@ -374,7 +375,8 @@ public class ProcessScrapedFileCommandHandler
             file.MarkAsCompleted(
                 rowsTotal: rows.Count,
                 rowsNew: processedCount,
-                rowsDuplicate: skippedCount);
+                rowsDuplicate: duplicateCount,
+                rowsSkipped: skippedCount);
 
             await _scrapedFileRepository.UpdateAsync(file, cancellationToken);
 
@@ -390,8 +392,8 @@ public class ProcessScrapedFileCommandHandler
             }
 
             _logger.LogInformation(
-                "Successfully processed file. Total: {Total}, New: {New}, Duplicates: {Duplicates}",
-                rows.Count, processedCount, skippedCount);
+                "Successfully processed file. Total: {Total}, New: {New}, Duplicates: {Duplicates}, Skipped: {Skipped}",
+                rows.Count, processedCount, duplicateCount, skippedCount);
 
             return new ProcessScrapedFileResult
             {
@@ -399,7 +401,8 @@ public class ProcessScrapedFileCommandHandler
                 Message = $"Successfully processed {council.DisplayName} file",
                 TotalRows = rows.Count,
                 NewRows = processedCount,
-                DuplicateRows = skippedCount
+                DuplicateRows = duplicateCount,
+                SkippedRows = skippedCount
             };
         }
         catch (Exception ex)
@@ -594,4 +597,3 @@ public class ProcessScrapedFileCommandHandler
         return string.Join("/", pathParts);
     }
 }
-

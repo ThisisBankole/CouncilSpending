@@ -136,6 +136,7 @@ public class ScraperController : ControllerBase
                         rowsTotal = f.RowsTotal,
                         rowsNew = f.RowsNew,
                         rowsDuplicate = f.RowsDuplicate,
+                        rowsSkipped = f.RowsSkipped,
                         blobUrl = f.BlobPath
                     })
                 });

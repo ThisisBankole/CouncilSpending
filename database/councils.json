@@ -192,8 +192,8 @@
           "isPurposeField": false
         },
         {
-          "columnName": "Expense Type",
-          "displayName": "Expense Type",
+          "columnName": "DESCRIPTION",
+          "displayName": "Description",
           "columnType": "text",
           "isVendorField": false,
           "isAmountField": false,

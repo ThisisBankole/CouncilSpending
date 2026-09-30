@@ -511,6 +511,10 @@ namespace CouncilSpending.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("rows_new");
 
+                    b.Property<int>("RowsSkipped")
+                        .HasColumnType("integer")
+                        .HasColumnName("rows_skipped");
+
                     b.Property<int>("RowsTotal")
                         .HasColumnType("integer")
                         .HasColumnName("rows_total");

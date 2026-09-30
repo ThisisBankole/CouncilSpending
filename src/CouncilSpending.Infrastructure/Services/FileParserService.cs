@@ -51,7 +51,10 @@ public class FileParserService : IFileParserService
 
         while (await csv.ReadAsync())
         {
-            var row = new Dictionary<string, string>();
+            // Council publishers frequently change header casing without changing
+            // the meaning of a column (for example, "Payment Date" to
+            // "PAYMENT DATE"). Schema mappings should survive those changes.
+            var row = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
             foreach (var headerInfo in headers)
             {
@@ -146,7 +149,7 @@ public class FileParserService : IFileParserService
                 consecutiveEmptyRows = 0;
 
                 // Read this row
-                var rowDict = new Dictionary<string, string>();
+                var rowDict = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
                 for (int col = 1; col <= colCount; col++)
                 {

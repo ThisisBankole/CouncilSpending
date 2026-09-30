@@ -16,6 +16,7 @@ public class ScrapedFile : Entity
     public int RowsTotal { get; private set; }
     public int RowsNew { get; private set; }
     public int RowsDuplicate { get; private set; }
+    public int RowsSkipped { get; private set; }
     public DateTime? ProcessedAt { get; private set; }
     public string? ErrorMessage { get; private set; }
 
@@ -43,6 +44,7 @@ public class ScrapedFile : Entity
         RowsTotal = 0;
         RowsNew = 0;
         RowsDuplicate = 0;
+        RowsSkipped = 0;
     }
 
     public static ScrapedFile Create(
@@ -75,7 +77,7 @@ public class ScrapedFile : Entity
         UpdatedAt = DateTime.UtcNow;
     }
 
-    public void MarkAsCompleted(int rowsTotal, int rowsNew, int rowsDuplicate)
+    public void MarkAsCompleted(int rowsTotal, int rowsNew, int rowsDuplicate, int rowsSkipped)
     {
         if (Status != ProcessingStatus.Processing)
             throw new InvalidOperationException($"Cannot complete file in {Status} status");
@@ -89,10 +91,14 @@ public class ScrapedFile : Entity
         if (rowsDuplicate < 0)
             throw new ArgumentException("Rows duplicate cannot be negative", nameof(rowsDuplicate));
 
+        if (rowsSkipped < 0)
+            throw new ArgumentException("Rows skipped cannot be negative", nameof(rowsSkipped));
+
         Status = ProcessingStatus.Completed;
         RowsTotal = rowsTotal;
         RowsNew = rowsNew;
         RowsDuplicate = rowsDuplicate;
+        RowsSkipped = rowsSkipped;
         ProcessedAt = DateTime.UtcNow;
         UpdatedAt = DateTime.UtcNow;
     }

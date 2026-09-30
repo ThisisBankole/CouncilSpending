@@ -59,7 +59,8 @@ public class EtlController : ControllerBase
             {
                 totalRows = result.TotalRows,
                 newRows = result.NewRows,
-                duplicateRows = result.DuplicateRows
+                duplicateRows = result.DuplicateRows,
+                skippedRows = result.SkippedRows
             }
         });
     }
@@ -102,7 +103,8 @@ public class EtlController : ControllerBase
                         message = result.Message,
                         totalRows = result.TotalRows,
                         newRows = result.NewRows,
-                        duplicateRows = result.DuplicateRows
+                        duplicateRows = result.DuplicateRows,
+                        skippedRows = result.SkippedRows
                     });
                 }
                 catch (Exception ex)

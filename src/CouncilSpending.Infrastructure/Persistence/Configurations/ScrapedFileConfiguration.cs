@@ -88,6 +88,10 @@ public class ScrapedFileConfiguration : IEntityTypeConfiguration<ScrapedFile>
             .HasColumnName("rows_duplicate")
             .IsRequired();
 
+        builder.Property(f => f.RowsSkipped)
+            .HasColumnName("rows_skipped")
+            .IsRequired();
+
         builder.Property(f => f.ProcessedAt)
             .HasColumnName("processed_at");
 

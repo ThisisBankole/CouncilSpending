@@ -19,4 +19,5 @@ public class ProcessScrapedFileResult
     public int TotalRows { get; set; }
     public int NewRows { get; set; }
     public int DuplicateRows { get; set; }
+    public int SkippedRows { get; set; }
 }

@@ -161,7 +161,8 @@ public class TestingController : ControllerBase
                     {
                         totalRows = result.TotalRows,
                         newRows = result.NewRows,
-                        duplicateRows = result.DuplicateRows
+                        duplicateRows = result.DuplicateRows,
+                        skippedRows = result.SkippedRows
                     }
                 });
             }
@@ -249,7 +250,8 @@ public class TestingController : ControllerBase
                     {
                         totalRows = result.TotalRows,
                         newRows = result.NewRows,
-                        duplicateRows = result.DuplicateRows
+                        duplicateRows = result.DuplicateRows,
+                        skippedRows = result.SkippedRows
                     }
                 });
             }
@@ -449,7 +451,8 @@ public class TestingController : ControllerBase
                             message = processResult.Message,
                             totalRows = processResult.TotalRows,
                             newRows = processResult.NewRows,
-                            duplicateRows = processResult.DuplicateRows
+                            duplicateRows = processResult.DuplicateRows,
+                            skippedRows = processResult.SkippedRows
                         }
                     };
                 }

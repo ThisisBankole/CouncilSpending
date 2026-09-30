@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useState, useEffect, useRef } from 'react';
 import posthog from 'posthog-js';
 import { Search, ChevronDown, X } from 'lucide-react';
@@ -29,7 +28,6 @@ export default function TransactionsPage() {
   const [selectedCouncil, setSelectedCouncil] = useState<string>('');
   const [fiscalYears, setFiscalYears] = useState<FiscalYear[]>([]);
   const [selectedFiscalYear, setSelectedFiscalYear] = useState<number | undefined>(undefined);
-  const [showAllCouncils, setShowAllCouncils] = useState(false);
 
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -51,7 +49,6 @@ export default function TransactionsPage() {
   const pageSize = 50;
   const isFirstRender = useRef(true);
   const hasActiveFilters = Boolean(selectedCouncil || selectedFiscalYear || searchTerm || startDate || endDate);
-  const visibleCouncils = showAllCouncils ? councils : councils.slice(0, 8);
 
   // Fetch councils on mount
   useEffect(() => {
@@ -71,7 +68,6 @@ export default function TransactionsPage() {
     if (!selectedCouncil) {
       setFiscalYears([]);
       setSelectedFiscalYear(undefined);
-      setTransactions([]);
       return;
     }
 
@@ -87,16 +83,8 @@ export default function TransactionsPage() {
     setCurrentPage(1);
   }, [selectedCouncil]);
 
-  // Fetch transactions when filters change
-
+  // Fetch the latest transactions on mount and refresh when filters change.
   useEffect(() => {
-
-
-    if (!selectedCouncil && !searchTerm && !startDate && !endDate) {
-      return;
-    }
-
-
     const fetchData = async () => {
       setLoading(true);
       setError(null);
@@ -165,7 +153,7 @@ export default function TransactionsPage() {
   const clearCouncil = () => {
     setSelectedCouncil('');
     setSelectedFiscalYear(undefined);
-    setTransactions([]);
+    setCurrentPage(1);
   };
 
   const clearFiscalYear = () => {
@@ -355,9 +343,10 @@ export default function TransactionsPage() {
           )}
 
           {/* Results Count and Download */}
-          {(selectedCouncil || searchTerm || startDate || endDate) && transactions.length > 0 && (
+          {transactions.length > 0 && (
             <div className="mb-4 flex items-center justify-between">
               <p className="text-brand-gray-600 text-sm">
+                {!hasActiveFilters && 'Latest available spending · '}
                 {totalCount.toLocaleString()} results
               </p>
               <a
@@ -384,59 +373,8 @@ export default function TransactionsPage() {
             </div>
           )}
 
-          {/* Empty State */}
-          {!hasActiveFilters && councils.length > 0 && (
-            <section className="mt-6 mb-8">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {visibleCouncils.map((council) => (
-                  <Link
-                    key={council.id}
-                    href={`/council-spending/${council.slug}`}
-                    className="rounded-md border border-brand-gray-300 bg-[#F5F1ED] px-4 py-3 text-sm md:text-base font-medium text-brand-charcoal shadow-sm transition hover:bg-[#EFE7DE] hover:border-brand-charcoal/20"
-                  >
-                    <div>{council.displayName.replace(/\s+Council$/i, '')}</div>
-                  </Link>
-                ))}
-              </div>
-
-              {councils.length > 8 && (
-                <div className="mt-4 flex justify-center">
-                  <button
-                    type="button"
-                    onClick={() => setShowAllCouncils((current) => !current)}
-                    className="px-4 py-2 text-sm font-medium text-brand-charcoal border border-brand-gray-300 rounded-md bg-[#F5F1ED] hover:bg-[#EFE7DE] transition"
-                  >
-                    {showAllCouncils ? 'See less' : 'See more'}
-                  </button>
-                </div>
-              )}
-            </section>
-          )}
-
-          {!hasActiveFilters && (
-            <div className="bg-[#F5F1ED] rounded-lg shadow-sm p-12 text-center border border-brand-gray-300 mt-8">
-              <p className="text-brand-gray-600 text-lg">
-                Not sure where to start? Try searching for{' '}
-                <button
-                  onClick={() => setSearchTerm('Care Homes')}
-                  className="text-brand-black hover:text-brand-charcoal underline font-medium"
-                >
-                  &apos;Care Homes&apos;
-                </button>
-                {' '}or{' '}
-                <button
-                  onClick={() => setSearchTerm('Waste Management')}
-                  className="text-brand-black hover:text-brand-charcoal underline font-medium"
-                >
-                  &apos;Waste Management&apos;
-                </button>
-              </p>
-            </div>
-          )}
-
           {/* Results Section */}
-          {(selectedCouncil || searchTerm || startDate || endDate) && (
-            <>
+          <>
               {error && (
                 <div className="bg-red-50 border border-red-300 text-red-800 px-4 py-3 rounded-lg mb-6">
                   {error}
@@ -586,8 +524,7 @@ export default function TransactionsPage() {
                 </>
 
               )}
-            </>
-          )}
+          </>
         </div>
         <Disclaimer />
       </div>

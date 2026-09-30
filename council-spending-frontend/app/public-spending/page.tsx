@@ -85,10 +85,6 @@ export default function PublicSpendingPage() {
     }, []);
 
     useEffect(() => {
-        if (!selectedCouncil && !selectedOrg && !search && !fiscalYear && !startDate && !endDate) {
-            setContracts([]);
-            return;
-        }
         fetchContracts();
     }, [page, search, selectedCouncil, selectedOrg, fiscalYear, startDate, endDate]);
 
@@ -341,16 +337,8 @@ export default function PublicSpendingPage() {
                     {contracts.length > 0 && (
                         <div className="mb-4">
                             <p className="text-brand-gray-600 text-sm">
+                                {!search && !selectedCouncil && !selectedOrg && !fiscalYear && !startDate && !endDate && 'Latest available spending · '}
                                 {totalCount.toLocaleString()} results
-                            </p>
-                        </div>
-                    )}
-
-                    {/* Empty State */}
-                    {!selectedCouncil && !selectedOrg && !search && !fiscalYear && !startDate && !endDate && (
-                        <div className="bg-[#F5F1ED] rounded-lg shadow-sm p-12 text-center border border-brand-gray-300 mt-8">
-                            <p className="text-brand-gray-600 text-lg">
-                                Select an organisation or council to view contracts, or search for specific contracts.
                             </p>
                         </div>
                     )}
