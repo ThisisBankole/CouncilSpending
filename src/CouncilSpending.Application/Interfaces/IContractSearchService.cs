@@ -17,6 +17,7 @@ public class ContractSearchDocument
     public string? Description { get; set; }
     public int PublicBodyId { get; set; }
     public string OrganisationName { get; set; } = string.Empty;
+    public string? PublishedBuyerName { get; set; }
     public string AwardedSupplier { get; set; } = string.Empty;
     public double AwardedValue { get; set; }
     public DateTimeOffset AwardedDate { get; set; }
@@ -31,6 +32,7 @@ public class ContractSearchQueryDto
 {
     public string? SearchText { get; set; }
     public string? Organisation { get; set; }
+    public int? OrganisationId { get; set; }
     public int? FiscalYear { get; set; }
     public DateTime? StartDate { get; set; }
     public DateTime? EndDate { get; set; }

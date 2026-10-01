@@ -90,6 +90,8 @@ public class SpendingDbContext : DbContext
         modelBuilder.Entity<PublicBody>(entity =>
         {
             entity.HasKey(e => e.Id);
+            entity.ToTable(t => t.HasCheckConstraint("CK_PublicBodies_CanonicalNotSelf",
+                "\"CanonicalPublicBodyId\" IS NULL OR \"CanonicalPublicBodyId\" <> \"Id\""));
 
             entity.Property(e => e.Name)
                 .IsRequired()
@@ -100,6 +102,13 @@ public class SpendingDbContext : DbContext
 
             entity.HasIndex(e => e.Name);
             entity.HasIndex(e => e.NormalizedName);
+
+            entity.Property(e => e.PreferredName).HasMaxLength(500);
+            entity.Property(e => e.NameVerificationSource).HasMaxLength(2000);
+            entity.HasOne(e => e.CanonicalPublicBody)
+                .WithMany()
+                .HasForeignKey(e => e.CanonicalPublicBodyId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             entity.Property(e => e.CreatedAt)
                 .HasDefaultValueSql("NOW()");
@@ -123,6 +132,9 @@ public class SpendingDbContext : DbContext
             entity.Property(e => e.AwardedSupplier)
                 .IsRequired()
                 .HasMaxLength(500);
+
+            entity.Property(e => e.PublishedBuyerName).HasMaxLength(500);
+            entity.Property(e => e.PublishedBuyerId).HasMaxLength(500);
 
             entity.Property(e => e.NoticeStatus)
                 .IsRequired()

@@ -8,6 +8,17 @@ public class PublicBody
     public string Name { get; set; } = string.Empty;
     
     public string? NormalizedName { get; set; } 
+
+    // Keep Name as published. Verified aliases point directly to a canonical root.
+    public int? CanonicalPublicBodyId { get; set; }
+    public PublicBody? CanonicalPublicBody { get; set; }
+    public string? PreferredName { get; set; }
+    public string? NameVerificationSource { get; set; }
+    public DateTime? NameVerifiedAt { get; set; }
+
+    public int GetCanonicalId() => CanonicalPublicBodyId ?? Id;
+    public string GetDisplayName() => CanonicalPublicBody?.PreferredName
+        ?? CanonicalPublicBody?.Name ?? PreferredName ?? Name;
     
   
     public string? OrganizationType { get; set; } 

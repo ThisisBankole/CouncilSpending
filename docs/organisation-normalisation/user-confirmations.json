@@ -1,0 +1,26 @@
+{
+  "recorded_on": "2026-10-01",
+  "review_table": "other-name-groups.md",
+  "enfield_confirmed_separately": true,
+  "user_statement": "the table with 113 name is correct",
+  "confirmed_original_group_numbers": { "from": 1, "through": 113 },
+  "confirmation_type": "user_identity_review_not_independent_register_verification",
+  "live_changes_applied": true,
+  "applied_on": "2026-10-01",
+  "approved_groups_applied": 114,
+  "aliases_linked": 159,
+  "canonical_organisations": 1049,
+  "original_organisation_records_preserved": 1208,
+  "contract_count_unchanged": 15573,
+  "raw_contract_value_sum_unchanged": "509945148990.18",
+  "verified_exception": {
+    "original_group_number": 100,
+    "decision": "Keep UK Shared Business Services separate from NHS Shared Business Services; retain the two NHS spellings as user-confirmed variants.",
+    "uk_company_number": "06330639",
+    "nhs_company_number": "05280446",
+    "sources": [
+      "https://find-and-update.company-information.service.gov.uk/company/06330639",
+      "https://find-and-update.company-information.service.gov.uk/company/05280446"
+    ]
+  }
+}

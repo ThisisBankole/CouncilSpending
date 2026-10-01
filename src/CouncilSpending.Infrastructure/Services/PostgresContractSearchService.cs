@@ -35,9 +35,21 @@ public class PostgresContractSearchService : IContractSearchService
         {
             var q = _context.AwardedContracts.AsNoTracking().AsQueryable();
 
-            if (!string.IsNullOrWhiteSpace(query.Organisation))
+            if (query.OrganisationId.HasValue)
             {
-                q = q.Where(c => c.PublicBody.Name == query.Organisation);
+                var selectedId = query.OrganisationId.Value;
+                var rootId = await _context.PublicBodies.Where(p => p.Id == selectedId)
+                    .Select(p => (int?)(p.CanonicalPublicBodyId ?? p.Id)).SingleOrDefaultAsync();
+                q = q.Where(c => rootId.HasValue &&
+                    (c.PublicBody.CanonicalPublicBodyId ?? c.PublicBodyId) == rootId.Value);
+            }
+            else if (!string.IsNullOrWhiteSpace(query.Organisation))
+            {
+                // Backwards-compatible alias-name filter includes the entire verified group.
+                var rootIds = _context.PublicBodies
+                    .Where(p => p.Name == query.Organisation || p.PreferredName == query.Organisation)
+                    .Select(p => p.CanonicalPublicBodyId ?? p.Id);
+                q = q.Where(c => rootIds.Contains(c.PublicBody.CanonicalPublicBodyId ?? c.PublicBodyId));
             }
 
             if (query.FiscalYear.HasValue)
@@ -73,12 +85,17 @@ public class PostgresContractSearchService : IContractSearchService
             if (!string.IsNullOrWhiteSpace(query.SearchText))
             {
                 var pattern = $"%{EscapeLike(query.SearchText.Trim())}%";
+                var matchingRootIds = _context.PublicBodies
+                    .Where(p => EF.Functions.ILike(p.Name, pattern) ||
+                        (p.PreferredName != null && EF.Functions.ILike(p.PreferredName, pattern)))
+                    .Select(p => p.CanonicalPublicBodyId ?? p.Id);
                 q = q.Where(c =>
                     EF.Functions.ILike(c.Title, pattern)
                     || (c.Description != null && EF.Functions.ILike(c.Description, pattern))
                     || EF.Functions.ILike(c.AwardedSupplier, pattern)
                     || (c.CpvDescription != null && EF.Functions.ILike(c.CpvDescription, pattern))
-                    || EF.Functions.ILike(c.PublicBody.Name, pattern));
+                    || matchingRootIds.Contains(c.PublicBody.CanonicalPublicBodyId ?? c.PublicBodyId)
+                    || (c.PublishedBuyerName != null && EF.Functions.ILike(c.PublishedBuyerName, pattern)));
             }
 
             var totalCount = await q.LongCountAsync();
@@ -88,6 +105,7 @@ public class PostgresContractSearchService : IContractSearchService
                 .Skip((query.Page - 1) * query.PageSize)
                 .Take(query.PageSize)
                 .Include(c => c.PublicBody)
+                .ThenInclude(p => p.CanonicalPublicBody)
                 .ToListAsync();
 
             return new ContractSearchResultsDto
@@ -98,8 +116,10 @@ public class PostgresContractSearchService : IContractSearchService
                     ContractId = c.Id,
                     Title = c.Title,
                     Description = c.Description,
-                    PublicBodyId = c.PublicBodyId,
-                    OrganisationName = c.PublicBody?.Name ?? string.Empty,
+                    PublicBodyId = c.PublicBody.GetCanonicalId(),
+                    OrganisationName = c.PublicBody.GetDisplayName(),
+                    // Legacy rows have no exact per-contract source name; do not invent one.
+                    PublishedBuyerName = c.PublishedBuyerName,
                     AwardedSupplier = c.AwardedSupplier,
                     AwardedValue = (double)c.AwardedValue,
                     AwardedDate = c.AwardedDate.HasValue

@@ -110,6 +110,8 @@ public class ContractFinderImporterService
                 Title = award.Title ?? release.Tender?.Title ?? string.Empty,
                 Description = award.Description ?? release.Tender?.Description,
                 PublicBodyId = publicBody.Id,
+                PublishedBuyerName = buyer.Name,
+                PublishedBuyerId = buyer.Id,
                 AwardedSupplier = supplier?.Name ?? string.Empty,
                 AwardedValue = award.Value?.Amount ?? release.Tender?.Value?.Amount ?? 0m,
                 AwardedDate = ParseDate(award.Date),

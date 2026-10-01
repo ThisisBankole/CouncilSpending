@@ -120,6 +120,14 @@ namespace CouncilSpending.Infrastructure.Migrations
                     b.Property<int>("PublicBodyId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("PublishedBuyerId")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("PublishedBuyerName")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<DateTime?>("PublishedDate")
                         .HasColumnType("timestamp with time zone");
 
@@ -359,6 +367,9 @@ namespace CouncilSpending.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("CanonicalPublicBodyId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -369,12 +380,23 @@ namespace CouncilSpending.Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<string>("NameVerificationSource")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTime?>("NameVerifiedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("NormalizedName")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
                     b.Property<string>("OrganizationType")
                         .HasColumnType("text");
+
+                    b.Property<string>("PreferredName")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<string>("Region")
                         .HasColumnType("text");
@@ -389,11 +411,16 @@ namespace CouncilSpending.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CanonicalPublicBodyId");
+
                     b.HasIndex("Name");
 
                     b.HasIndex("NormalizedName");
 
-                    b.ToTable("PublicBodies");
+                    b.ToTable("PublicBodies", t =>
+                        {
+                            t.HasCheckConstraint("CK_PublicBodies_CanonicalNotSelf", "\"CanonicalPublicBodyId\" IS NULL OR \"CanonicalPublicBodyId\" <> \"Id\"");
+                        });
                 });
 
             modelBuilder.Entity("CouncilSpending.Domain.Entities.ScrapeJob", b =>
@@ -633,6 +660,16 @@ namespace CouncilSpending.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Council");
+                });
+
+            modelBuilder.Entity("CouncilSpending.Domain.Entities.PublicBody", b =>
+                {
+                    b.HasOne("CouncilSpending.Domain.Entities.PublicBody", "CanonicalPublicBody")
+                        .WithMany()
+                        .HasForeignKey("CanonicalPublicBodyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CanonicalPublicBody");
                 });
 
             modelBuilder.Entity("CouncilSpending.Domain.Entities.ScrapeJob", b =>

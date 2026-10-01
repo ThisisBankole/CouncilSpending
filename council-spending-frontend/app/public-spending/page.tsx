@@ -28,6 +28,7 @@ interface Organisation {
     id: number;
     name: string;
     contractCount: number;
+    organizationType?: string | null;
 }
 
 export default function PublicSpendingPage() {
@@ -110,7 +111,7 @@ export default function PublicSpendingPage() {
         if (search) params.append('search', search);
 
         const organisation = selectedCouncil || selectedOrg;
-        if (organisation) params.append('organisation', organisation);
+        if (organisation) params.append('organisationId', organisation);
 
         if (fiscalYear) {
             const year = parseInt(fiscalYear);
@@ -140,14 +141,18 @@ export default function PublicSpendingPage() {
             const response = await fetch(`${API_BASE}/awardedcontracts/organisations`);
             const data = await response.json();
 
-            const councilKeywords = ['Council', 'Borough', 'Combined Authority', 'Metropolitan', 'District', 'COUNCIL', 'BOROUGH', 'COMBINED AUTHORITY', 'METROPOLITAN', 'DISTRICT'];
+            // Explicit verified types take precedence. Untyped legacy entries keep a
+            // conservative fallback until their organisation type is verified.
+            const isCouncil = (org: Organisation) => org.organizationType
+                ? ['local_authority', 'parish_council', 'combined_authority'].includes(org.organizationType)
+                : /\b(council|borough|combined authority)\b/i.test(org.name);
 
             const councilsList = data.filter((org: Organisation) =>
-                councilKeywords.some(keyword => org.name.includes(keyword))
+                isCouncil(org)
             );
 
             const otherOrgsList = data.filter((org: Organisation) =>
-                !councilKeywords.some(keyword => org.name.includes(keyword))
+                !isCouncil(org)
             );
 
             setCouncils(councilsList);
@@ -231,7 +236,7 @@ export default function PublicSpendingPage() {
                         {/* Organisations Dropdown */}
                         <SearchableDropdown
                             options={otherOrgs.map(org => ({
-                                value: org.name,
+                                value: String(org.id),
                                 label: org.name,
                                 count: org.contractCount
                             }))}
@@ -247,7 +252,7 @@ export default function PublicSpendingPage() {
                         {/* Councils Dropdown */}
                         <SearchableDropdown
                             options={councils.map(council => ({
-                                value: council.name,
+                                value: String(council.id),
                                 label: council.name,
                                 count: council.contractCount
                             }))}

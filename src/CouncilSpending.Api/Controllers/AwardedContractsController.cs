@@ -32,6 +32,7 @@ public class AwardedContractsController : ControllerBase
         [FromQuery] decimal? minValue,
         [FromQuery] decimal? maxValue,
         [FromQuery] string? organisation,
+        [FromQuery] int? organisationId,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 50)
     {
@@ -61,6 +62,7 @@ public class AwardedContractsController : ControllerBase
             {
                 SearchText = search,
                 Organisation = organisation,
+                OrganisationId = organisationId,
                 FiscalYear = fiscalYear,
                 StartDate = awardedFrom,
                 EndDate = awardedTo,
@@ -86,6 +88,8 @@ public class AwardedContractsController : ControllerBase
                 publishedDate = r.PublishedDate?.DateTime,
                 cpvDescription = r.CpvDescription,
                 organisation = r.OrganisationName,
+                organisationId = r.PublicBodyId,
+                publishedBuyerName = r.PublishedBuyerName,
                 awardedToSme = r.AwardedToSme,
                 awardedToVcse = r.AwardedToVcse
             }).ToList();
@@ -109,11 +113,14 @@ public class AwardedContractsController : ControllerBase
     public async Task<IActionResult> GetOrganisations()
     {
         var organisations = await _context.PublicBodies
+         .Where(p => p.CanonicalPublicBodyId == null)
          .Select(p => new
          {
              p.Id,
-             p.Name,
-             ContractCount = _context.AwardedContracts.Count(c => c.PublicBodyId == p.Id)
+             Name = p.PreferredName ?? p.Name,
+             p.OrganizationType,
+             ContractCount = _context.AwardedContracts.Count(c =>
+                 (c.PublicBody.CanonicalPublicBodyId ?? c.PublicBodyId) == p.Id)
          })
          .OrderBy(p => p.Name)
          .ToListAsync();
@@ -128,7 +135,7 @@ public class AwardedContractsController : ControllerBase
         {
             totalContracts = await _context.AwardedContracts.CountAsync(),
             totalValue = await _context.AwardedContracts.SumAsync(c => c.AwardedValue),
-            totalOrganisations = await _context.PublicBodies.CountAsync(),
+            totalOrganisations = await _context.PublicBodies.CountAsync(p => p.CanonicalPublicBodyId == null),
             smeContracts = await _context.AwardedContracts.CountAsync(c => c.AwardedToSme),
             vcseContracts = await _context.AwardedContracts.CountAsync(c => c.AwardedToVcse)
         };

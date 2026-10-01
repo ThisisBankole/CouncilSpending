@@ -12,6 +12,10 @@ public class AwardedContract
    
     public int PublicBodyId { get; set; }
     public PublicBody PublicBody { get; set; }
+
+    // Raw values from the source notice; never replaced by a canonical display name.
+    public string? PublishedBuyerName { get; set; }
+    public string? PublishedBuyerId { get; set; }
     
   
     public string Title { get; set; }

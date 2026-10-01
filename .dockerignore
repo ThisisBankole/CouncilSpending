@@ -6,3 +6,12 @@
 **/node_modules
 **/.DS_Store
 **/appsettings.Development.json
+**/appsettings.Local.json
+src/CouncilSpending.Api/E
+.homelab-db-connection
+.neon-connection
+.cf-access-token
+**/.env*
+**/.wrangler
+docs/organisation-normalisation
+.agents

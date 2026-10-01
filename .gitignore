@@ -72,6 +72,7 @@ __azurite_db*
 # Sensitive files
 appsettings.Development.json
 appsettings.Local.json
+/src/CouncilSpending.Api/E
 *.pfx
 *.p12
 
@@ -98,3 +99,4 @@ deploy.sh
 .homelab-db-connection
 .wrangler/
 .cf-access-token
+docs/organisation-normalisation/rollback-*.json
